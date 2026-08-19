@@ -1,7 +1,6 @@
 package com.franchise.franchise_api.infrastructure.persistence.repository;
 
 import com.franchise.franchise_api.domain.model.Product;
-import com.franchise.franchise_api.domain.repository.ProductRepository;
 import com.franchise.franchise_api.infrastructure.persistence.entity.ProductEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -10,9 +9,9 @@ import java.util.Optional;
 
 @Repository
 @RequiredArgsConstructor
-public class ProductRepositoryAdapter implements ProductRepository {
+public class ProductRepositoryAdapter implements com.franchise.franchise_api.domain.repository.ProductRepository {
 
-    private final ProductJpaRepository productJpaRepository;
+    private final ProductRepository productJpaRepository;
 
     @Override
     public Optional<Product> findById(Long id) {
