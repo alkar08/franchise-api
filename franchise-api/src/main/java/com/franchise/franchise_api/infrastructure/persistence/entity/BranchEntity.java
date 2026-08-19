@@ -1,16 +1,18 @@
 package com.franchise.franchise_api.infrastructure.persistence.entity;
 
-import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Table;
 
 import java.util.ArrayList;
 import java.util.List;
 
-@Entity
-@Table(name = "branches")
+
+@Table("branches")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -18,19 +20,11 @@ import java.util.List;
 public class BranchEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
+    @Column("name")
     private String name;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "franchise_id", nullable = false)
-    private FranchiseEntity franchiseEntity;
-
-    @OneToMany(
-            mappedBy = "branch",
-            cascade = CascadeType.ALL,
-            orphanRemoval = true)
-    private List<ProductEntity> products = new ArrayList<>();
+    @Column("franchise_id")
+    private Long franchiseId;
 }
