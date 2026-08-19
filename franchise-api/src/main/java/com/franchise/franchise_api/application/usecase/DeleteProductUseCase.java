@@ -9,7 +9,6 @@ import lombok.AllArgsConstructor;
 @AllArgsConstructor
 public class DeleteProductUseCase {
     private final FranchiseRepository franchiseRepository;
-
     public Franchise execute(
             Long franchiseId,
             Long branchId,

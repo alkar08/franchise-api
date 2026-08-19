@@ -20,19 +20,16 @@ public class UpdateProductStockUseCase {
             Long productId,
             Integer stock) {
 
-        // 1. Validar stock
         if (stock == null || stock < 0) {
             throw new IllegalArgumentException(
                     "Stock cannot be null or negative");
         }
 
-        // 2. Buscar franquicia
         Franchise franchise = franchiseRepository.findById(franchiseId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
                                 "Franchise not found"));
 
-        // 3. Buscar sucursal dentro de la franquicia
         Branch branch = franchise.getBranches()
                 .stream()
                 .filter(b -> b.getId().equals(branchId))
@@ -41,7 +38,6 @@ public class UpdateProductStockUseCase {
                         new ResourceNotFoundException(
                                 "Branch not found in franchise"));
 
-        // 4. Verificar que el producto pertenece a la sucursal
         boolean productBelongsToBranch = branch.getProducts()
                 .stream()
                 .anyMatch(product ->
@@ -52,7 +48,6 @@ public class UpdateProductStockUseCase {
                     "Product not found in branch");
         }
 
-        // 5. Actualizar stock
         return productRepository.updateStock(productId, stock);
     }
 }

@@ -177,19 +177,14 @@ class GetMaxStockProductsUseCaseTest {
 
         verify(franchiseRepository).findById(1L);
     }
-
-
     @Test
     void shouldThrowExceptionWhenFranchiseDoesNotExist() {
 
         // Arrange
-
         when(franchiseRepository.findById(1L))
                 .thenReturn(Optional.empty());
 
-
         // Act & Assert
-
         ResourceNotFoundException exception = assertThrows(
                 ResourceNotFoundException.class,
                 () -> getMaxStockProductsUseCase.execute(1L)
@@ -241,12 +236,10 @@ class GetMaxStockProductsUseCaseTest {
         when(franchiseRepository.findById(1L))
                 .thenReturn(Optional.of(franchise));
 
-
         // Act
 
         List<MaxStockProductResponse> result =
                 getMaxStockProductsUseCase.execute(1L);
-
 
         // Assert
 
@@ -265,7 +258,6 @@ class GetMaxStockProductsUseCaseTest {
 
         verify(franchiseRepository).findById(1L);
     }
-
 
     @Test
     void shouldReturnEmptyListWhenAllBranchesHaveNoProducts() {
@@ -293,12 +285,10 @@ class GetMaxStockProductsUseCaseTest {
         when(franchiseRepository.findById(1L))
                 .thenReturn(Optional.of(franchise));
 
-
         // Act
 
         List<MaxStockProductResponse> result =
                 getMaxStockProductsUseCase.execute(1L);
-
 
         // Assert
 
