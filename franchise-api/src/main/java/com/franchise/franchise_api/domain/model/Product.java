@@ -12,5 +12,5 @@ import lombok.Setter;
 public class Product {
     private Long id;
     private String name;
-    private Integer stack;
+    private Integer stock;
 }

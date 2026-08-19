@@ -18,6 +18,10 @@ public class Franchise {
     private List<Branch> branches = new ArrayList<>();
 
     public void addBranch(Branch branch) {
+        if (branch == null) {
+            throw new IllegalArgumentException("Branch cannot be null");
+        }
+
         this.branches.add(branch);
     }
 }
