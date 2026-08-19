@@ -7,6 +7,7 @@ import com.franchise.franchise_api.domain.repository.FranchiseRepository;
 import com.franchise.franchise_api.domain.repository.ProductRepository;
 import com.franchise.franchise_api.infrastructure.controller.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
+import reactor.core.publisher.Mono;
 
 @RequiredArgsConstructor
 public class UpdateProductStockUseCase {
@@ -14,40 +15,72 @@ public class UpdateProductStockUseCase {
     private final FranchiseRepository franchiseRepository;
     private final ProductRepository productRepository;
 
-    public Product execute(
+    public Mono<Product> execute(
             Long franchiseId,
             Long branchId,
             Long productId,
             Integer stock) {
 
         if (stock == null || stock < 0) {
-            throw new IllegalArgumentException(
-                    "Stock cannot be null or negative");
+            return Mono.error(
+                    new IllegalArgumentException(
+                            "Stock cannot be null or negative"
+                    )
+            );
         }
 
-        Franchise franchise = franchiseRepository.findById(franchiseId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Franchise not found"));
+        return franchiseRepository.findById(franchiseId)
 
-        Branch branch = franchise.getBranches()
+                .switchIfEmpty(
+                        Mono.error(
+                                new ResourceNotFoundException(
+                                        "Franchise not found"
+                                )
+                        )
+                )
+
+                .map(franchise ->
+                        findBranch(franchise, branchId)
+                )
+
+                .flatMap(branch -> {
+
+                    boolean productBelongsToBranch =
+                            branch.getProducts()
+                                    .stream()
+                                    .anyMatch(product ->
+                                            product.getId().equals(productId)
+                                    );
+
+                    if (!productBelongsToBranch) {
+                        return Mono.error(
+                                new ResourceNotFoundException(
+                                        "Product not found in branch"
+                                )
+                        );
+                    }
+
+                    return productRepository.updateStock(
+                            productId,
+                            stock
+                    );
+                });
+    }
+
+    private Branch findBranch(
+            Franchise franchise,
+            Long branchId) {
+
+        return franchise.getBranches()
                 .stream()
-                .filter(b -> b.getId().equals(branchId))
+                .filter(branch ->
+                        branch.getId().equals(branchId)
+                )
                 .findFirst()
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Branch not found in franchise"));
-
-        boolean productBelongsToBranch = branch.getProducts()
-                .stream()
-                .anyMatch(product ->
-                        product.getId().equals(productId));
-
-        if (!productBelongsToBranch) {
-            throw new ResourceNotFoundException(
-                    "Product not found in branch");
-        }
-
-        return productRepository.updateStock(productId, stock);
+                .orElseThrow(
+                        () -> new ResourceNotFoundException(
+                                "Branch not found in franchise"
+                        )
+                );
     }
 }

@@ -25,7 +25,6 @@ public class CreateProductUseCase {
                                 new ResourceNotFoundException("Franchise not found")
                         )
                 )
-
                 .map(franchise -> {
 
                     Branch branch = franchise.getBranches()
