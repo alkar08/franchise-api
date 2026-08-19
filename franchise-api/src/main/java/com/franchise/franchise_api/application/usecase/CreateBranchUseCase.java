@@ -3,6 +3,7 @@ package com.franchise.franchise_api.application.usecase;
 import com.franchise.franchise_api.domain.model.Branch;
 import com.franchise.franchise_api.domain.model.Franchise;
 import com.franchise.franchise_api.domain.repository.FranchiseRepository;
+import com.franchise.franchise_api.infrastructure.controller.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -13,7 +14,7 @@ public class CreateBranchUseCase {
     public Franchise execute(Long franchiseId, String name) {
 
         Franchise franchise = franchiseRepository.findById(franchiseId)
-                .orElseThrow(() -> new IllegalArgumentException("Franchise not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Franchise not found"));
 
         Branch branch = new Branch();
         branch.setName(name);

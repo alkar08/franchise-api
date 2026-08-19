@@ -5,6 +5,7 @@ import com.franchise.franchise_api.domain.model.Franchise;
 import com.franchise.franchise_api.domain.model.Product;
 import com.franchise.franchise_api.domain.repository.FranchiseRepository;
 import com.franchise.franchise_api.domain.repository.ProductRepository;
+import com.franchise.franchise_api.infrastructure.controller.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -28,7 +29,7 @@ public class UpdateProductStockUseCase {
         // 2. Buscar franquicia
         Franchise franchise = franchiseRepository.findById(franchiseId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
+                        new ResourceNotFoundException(
                                 "Franchise not found"));
 
         // 3. Buscar sucursal dentro de la franquicia
@@ -37,7 +38,7 @@ public class UpdateProductStockUseCase {
                 .filter(b -> b.getId().equals(branchId))
                 .findFirst()
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
+                        new ResourceNotFoundException(
                                 "Branch not found in franchise"));
 
         // 4. Verificar que el producto pertenece a la sucursal
@@ -47,7 +48,7 @@ public class UpdateProductStockUseCase {
                         product.getId().equals(productId));
 
         if (!productBelongsToBranch) {
-            throw new IllegalArgumentException(
+            throw new ResourceNotFoundException(
                     "Product not found in branch");
         }
 
