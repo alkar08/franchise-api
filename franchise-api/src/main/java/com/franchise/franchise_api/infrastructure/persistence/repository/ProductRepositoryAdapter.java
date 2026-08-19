@@ -1,49 +1,52 @@
 package com.franchise.franchise_api.infrastructure.persistence.repository;
 
 import com.franchise.franchise_api.domain.model.Product;
+import com.franchise.franchise_api.domain.repository.ProductRepository;
 import com.franchise.franchise_api.infrastructure.persistence.entity.ProductEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
+import reactor.core.publisher.Mono;
 
 import java.util.Optional;
 
 @Repository
 @RequiredArgsConstructor
-public class ProductRepositoryAdapter implements com.franchise.franchise_api.domain.repository.ProductRepository {
+public class ProductRepositoryAdapter implements ProductRepository {
 
-    private final ProductRepository productJpaRepository;
+    private final ProductR2dbcRepository productR2dbcRepository;
 
     @Override
-    public Optional<Product> findById(Long id) {
+    public Mono<Product> findById(Long id) {
 
-        return productJpaRepository.findById(id)
+        return productR2dbcRepository.findById(id)
                 .map(this::toDomain);
     }
 
     @Override
-    public Product save(Product product) {
+    public Mono<Product> save(Product product) {
 
         ProductEntity entity = toEntity(product);
 
-        ProductEntity savedEntity =
-                productJpaRepository.save(entity);
-
-        return toDomain(savedEntity);
+        return productR2dbcRepository.save(entity)
+                .map(this::toDomain);
     }
 
     @Override
-    public Product updateStock(Long productId, Integer stock) {
+    public Mono<Product> updateStock(Long productId, Integer stock) {
 
-        ProductEntity productEntity = productJpaRepository.findById(productId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Product not found"));
+        return productR2dbcRepository.findById(productId)
+                .switchIfEmpty(
+                        Mono.error(
+                                new IllegalArgumentException("Product not found")
+                        )
+                )
+                .flatMap(entity -> {
 
-        productEntity.setStock(stock);
+                    entity.setStock(stock);
 
-        ProductEntity savedEntity =
-                productJpaRepository.save(productEntity);
-
-        return toDomain(savedEntity);
+                    return productR2dbcRepository.save(entity);
+                })
+                .map(this::toDomain);
     }
 
     // =========================================================

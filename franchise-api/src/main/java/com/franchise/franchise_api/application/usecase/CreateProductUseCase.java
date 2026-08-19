@@ -6,35 +6,47 @@ import com.franchise.franchise_api.domain.model.Product;
 import com.franchise.franchise_api.domain.repository.FranchiseRepository;
 import com.franchise.franchise_api.infrastructure.controller.exception.ResourceNotFoundException;
 import lombok.AllArgsConstructor;
+import reactor.core.publisher.Mono;
 
 @AllArgsConstructor
 public class CreateProductUseCase {
     private final FranchiseRepository franchiseRepository;
 
-    public Franchise execute(
+    public Mono<Franchise> execute(
             Long franchiseId,
             Long branchId,
             String name,
             Integer stock) {
 
-        Franchise franchise = franchiseRepository.findById(franchiseId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Franchise not found"));
+        return franchiseRepository.findById(franchiseId)
 
-        Branch branch = franchise.getBranches()
-                .stream()
-                .filter(b -> b.getId().equals(branchId))
-                .findFirst()
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Branch not found"));
+                .switchIfEmpty(
+                        Mono.error(
+                                new ResourceNotFoundException("Franchise not found")
+                        )
+                )
 
-        Product product = new Product();
-        product.setName(name);
-        product.setStock(stock);
+                .map(franchise -> {
 
-        branch.addProduct(product);
+                    Branch branch = franchise.getBranches()
+                            .stream()
+                            .filter(b -> b.getId().equals(branchId))
+                            .findFirst()
+                            .orElseThrow(
+                                    () -> new ResourceNotFoundException(
+                                            "Branch not found"
+                                    )
+                            );
 
-        return franchiseRepository.save(franchise);
+                    Product product = new Product();
+                    product.setName(name);
+                    product.setStock(stock);
+
+                    branch.addProduct(product);
+
+                    return franchise;
+                })
+
+                .flatMap(franchiseRepository::save);
     }
-
 }

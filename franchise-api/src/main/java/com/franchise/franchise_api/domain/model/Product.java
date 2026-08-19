@@ -14,6 +14,7 @@ public class Product {
     private String name;
     private Integer stock;
 
+
     public void updateStock(Integer stock) {
 
         if (stock == null || stock < 0) {
