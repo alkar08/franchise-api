@@ -1,10 +1,8 @@
 package com.franchise.franchise_api.infrastructure.config;
 
-import com.franchise.franchise_api.application.usecase.CreateBranchUseCase;
-import com.franchise.franchise_api.application.usecase.CreateFranchiseUseCase;
-import com.franchise.franchise_api.application.usecase.CreateProductUseCase;
-import com.franchise.franchise_api.application.usecase.DeleteProductUseCase;
+import com.franchise.franchise_api.application.usecase.*;
 import com.franchise.franchise_api.domain.repository.FranchiseRepository;
+import com.franchise.franchise_api.domain.repository.ProductRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -34,5 +32,11 @@ public class BeanConfiguration {
             FranchiseRepository franchiseRepository) {
 
         return new DeleteProductUseCase(franchiseRepository);
+    }
+    @Bean
+    public UpdateProductStockUseCase UpdateProductStockUseCase (
+            ProductRepository productRepository) {
+
+        return new UpdateProductStockUseCase(productRepository);
     }
 }

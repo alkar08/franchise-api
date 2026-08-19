@@ -13,4 +13,15 @@ public class Product {
     private Long id;
     private String name;
     private Integer stock;
+
+    public void updateStock(Integer stock) {
+
+        if (stock == null || stock < 0) {
+            throw new IllegalArgumentException(
+                    "Stock cannot be negative"
+            );
+        }
+
+        this.stock = stock;
+    }
 }
