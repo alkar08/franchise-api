@@ -5,22 +5,32 @@ import com.franchise.franchise_api.domain.model.Franchise;
 import com.franchise.franchise_api.domain.repository.FranchiseRepository;
 import com.franchise.franchise_api.infrastructure.controller.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
+import reactor.core.publisher.Mono;
 
 @RequiredArgsConstructor
 public class CreateBranchUseCase {
 
     private final FranchiseRepository franchiseRepository;
 
-    public Franchise execute(Long franchiseId, String name) {
+    public Mono<Franchise> execute(
+            Long franchiseId,
+            String name) {
 
-        Franchise franchise = franchiseRepository.findById(franchiseId)
-                .orElseThrow(() -> new ResourceNotFoundException("Franchise not found"));
+        return franchiseRepository.findById(franchiseId)
 
-        Branch branch = new Branch();
-        branch.setName(name);
+                .switchIfEmpty(
+                        Mono.error(
+                                new ResourceNotFoundException(
+                                        "Franchise not found")))
 
-        franchise.addBranch(branch);
+                .flatMap(franchise -> {
 
-        return franchiseRepository.save(franchise);
+                    Branch branch = new Branch();
+                    branch.setName(name);
+
+                    franchise.addBranch(branch);
+
+                    return franchiseRepository.save(franchise);
+                });
     }
 }
