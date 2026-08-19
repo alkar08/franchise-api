@@ -62,6 +62,8 @@ public class ProductController {
             @RequestBody UpdateProductStockRequest request) {
 
         Product product = updateProductStockUseCase.execute(
+                franchiseId,
+                branchId,
                 productId,
                 request.stock()
         );

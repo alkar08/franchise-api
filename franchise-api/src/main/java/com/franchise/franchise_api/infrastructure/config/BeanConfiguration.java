@@ -35,8 +35,8 @@ public class BeanConfiguration {
     }
     @Bean
     public UpdateProductStockUseCase UpdateProductStockUseCase (
-            ProductRepository productRepository) {
+            FranchiseRepository franchiseRepository, ProductRepository productRepository) {
 
-        return new UpdateProductStockUseCase(productRepository);
+        return new UpdateProductStockUseCase(franchiseRepository, productRepository);
     }
 }
