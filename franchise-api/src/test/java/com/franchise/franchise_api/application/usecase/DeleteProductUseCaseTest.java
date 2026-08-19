@@ -4,6 +4,7 @@ import com.franchise.franchise_api.domain.model.Branch;
 import com.franchise.franchise_api.domain.model.Franchise;
 import com.franchise.franchise_api.domain.model.Product;
 import com.franchise.franchise_api.domain.repository.FranchiseRepository;
+import com.franchise.franchise_api.infrastructure.controller.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -99,9 +100,9 @@ class DeleteProductUseCaseTest {
         when(franchiseRepository.findById(franchiseId))
                 .thenReturn(Optional.empty());
 
-        IllegalArgumentException exception =
+        ResourceNotFoundException exception =
                 assertThrows(
-                        IllegalArgumentException.class,
+                        ResourceNotFoundException.class,
                         () -> deleteProductUseCase.execute(
                                 franchiseId,
                                 branchId,
@@ -142,9 +143,9 @@ class DeleteProductUseCaseTest {
         when(franchiseRepository.findById(franchiseId))
                 .thenReturn(Optional.of(franchise));
 
-        IllegalArgumentException exception =
+        ResourceNotFoundException exception =
                 assertThrows(
-                        IllegalArgumentException.class,
+                        ResourceNotFoundException.class,
                         () -> deleteProductUseCase.execute(
                                 franchiseId,
                                 branchId,
@@ -164,39 +165,46 @@ class DeleteProductUseCaseTest {
     @Test
     void shouldThrowExceptionWhenProductDoesNotExist() {
 
+        // Arrange
         Long franchiseId = 1L;
         Long branchId = 1L;
         Long productId = 99L;
 
-        Franchise franchise = new Franchise();
-        franchise.setId(franchiseId);
-        franchise.setName("Franquicia Test");
+        Product product = new Product();
+        product.setId(1L);
+        product.setName("Producto A");
+        product.setStock(10);
 
         Branch branch = new Branch();
         branch.setId(branchId);
         branch.setName("Sucursal Centro");
+        branch.setProducts(new ArrayList<>(List.of(product)));
 
-        franchise.setBranches(
-                new ArrayList<>(List.of(branch))
-        );
+        Franchise franchise = new Franchise();
+        franchise.setId(franchiseId);
+        franchise.setName("Franquicia Test");
+        franchise.setBranches(new ArrayList<>(List.of(branch)));
 
         when(franchiseRepository.findById(franchiseId))
                 .thenReturn(Optional.of(franchise));
 
-        IllegalArgumentException exception =
-                assertThrows(
-                        IllegalArgumentException.class,
-                        () -> deleteProductUseCase.execute(
-                                franchiseId,
-                                branchId,
-                                productId
-                        )
-                );
+        // Act & Assert
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> deleteProductUseCase.execute(
+                        franchiseId,
+                        branchId,
+                        productId
+                )
+        );
 
         assertEquals(
                 "Product not found",
                 exception.getMessage()
         );
+
+        verify(franchiseRepository)
+                .findById(franchiseId);
 
         verify(franchiseRepository, never())
                 .save(any(Franchise.class));

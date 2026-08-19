@@ -4,11 +4,14 @@ import com.franchise.franchise_api.domain.model.Branch;
 import com.franchise.franchise_api.domain.model.Franchise;
 import com.franchise.franchise_api.domain.model.Product;
 import com.franchise.franchise_api.domain.repository.FranchiseRepository;
+import com.franchise.franchise_api.infrastructure.controller.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
 import java.util.Optional;
@@ -96,9 +99,9 @@ class CreateProductUseCaseTest {
                 .thenReturn(Optional.empty());
 
         // Act & Assert
-        IllegalArgumentException exception =
+        ResourceNotFoundException exception =
                 assertThrows(
-                        IllegalArgumentException.class,
+                        ResourceNotFoundException.class,
                         () -> createProductUseCase.execute(
                                 franchiseId,
                                 branchId,
@@ -139,16 +142,15 @@ class CreateProductUseCaseTest {
                 .thenReturn(Optional.of(franchise));
 
         // Act & Assert
-        IllegalArgumentException exception =
-                assertThrows(
-                        IllegalArgumentException.class,
-                        () -> createProductUseCase.execute(
-                                franchiseId,
-                                branchId,
-                                "Producto A",
-                                10
-                        )
-                );
+        ResourceNotFoundException exception = assertThrows(
+                ResourceNotFoundException.class,
+                () -> createProductUseCase.execute(
+                        franchiseId,
+                        branchId,
+                        "Producto A",
+                        10
+                )
+        );
 
         assertEquals(
                 "Branch not found",
