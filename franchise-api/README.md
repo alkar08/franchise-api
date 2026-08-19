@@ -1,131 +1,66 @@
 # Franchise API
 
-API REST desarrollada con Spring Boot para gestionar franquicias, sucursales y productos.
+API REST desarrollada con **Spring Boot** para administrar franquicias,
+sucursales y productos.
 
-## 1. Descripción
+El proyecto permite:
 
-Una franquicia está compuesta por:
+-   Crear franquicias.
+-   Crear sucursales asociadas a una franquicia.
+-   Crear productos asociados a una sucursal.
+-   Eliminar productos.
+-   Actualizar el stock de un producto.
+-   Consultar el producto con mayor stock de cada sucursal de una
+    franquicia.
+-   Persistir la información en PostgreSQL.
+-   Ejecutar PostgreSQL mediante Docker Compose.
+-   Validar reglas de negocio mediante casos de uso y tests unitarios.
 
-- Un nombre.
-- Un listado de sucursales.
+------------------------------------------------------------------------
 
-Una sucursal está compuesta por:
+## 1. Tecnologías
 
-- Un nombre.
-- Un listado de productos.
+-   Java 21
+-   Spring Boot
+-   Spring Data JPA
+-   Hibernate
+-   PostgreSQL
+-   Gradle
+-   Docker / Docker Compose
+-   JUnit 5
+-   Mockito
 
-Un producto está compuesto por:
+------------------------------------------------------------------------
 
-- Un nombre.
-- Una cantidad de stock.
+## 2. Requisitos previos
 
-La solución implementa las operaciones principales solicitadas en el reto y utiliza PostgreSQL como sistema de persistencia.
+Para ejecutar el proyecto localmente se necesita:
 
----
+-   Java 21
+-   Docker y Docker Compose
+-   Git
 
-## 2. Requisitos del reto implementados
+Se puede comprobar la instalación de Java con:
 
-| Requisito | Implementación |
-|---|---|
-| Spring Boot | Sí |
-| Crear franquicia | Sí |
-| Crear sucursal | Sí |
-| Crear producto | Sí |
-| Eliminar producto | Sí |
-| Modificar stock | Sí |
-| Consultar producto con mayor stock por sucursal | Sí |
-| Persistencia de datos | PostgreSQL |
-| Docker | PostgreSQL mediante Docker Compose |
-| Tests unitarios | Sí |
-| Validaciones | Sí |
-
-### Puntos extra
-
-| Punto extra | Estado |
-|---|---|
-| Empaquetar la aplicación con Docker | Pendiente |
-| Programación funcional/reactiva | No implementada |
-| Actualizar nombre de franquicia | Pendiente |
-| Actualizar nombre de sucursal | Pendiente |
-| Actualizar nombre de producto | Pendiente |
-| Infraestructura como código | No implementada |
-| Despliegue completo en la nube | No implementado |
-
----
-
-## 3. Tecnologías utilizadas
-
-- Java
-- Spring Boot
-- Spring Data JPA
-- Hibernate
-- PostgreSQL
-- Gradle
-- Docker
-- Docker Compose
-- JUnit 5
-- Mockito
-
----
-
-## 4. Arquitectura
-
-El proyecto utiliza una separación por responsabilidades, manteniendo el dominio desacoplado de la infraestructura de persistencia.
-
-```text
-                    ┌──────────────────────────┐
-                    │      Infrastructure      │
-                    │                          │
-                    │ Controllers              │
-                    │ JPA Repositories         │
-                    │ Persistence Entities     │
-                    └────────────┬─────────────┘
-                                 │
-                                 ▼
-                    ┌──────────────────────────┐
-                    │       Application        │
-                    │                          │
-                    │ Use Cases                │
-                    │ Requests / DTOs           │
-                    └────────────┬─────────────┘
-                                 │
-                                 ▼
-                    ┌──────────────────────────┐
-                    │          Domain          │
-                    │                          │
-                    │ Franchise                │
-                    │ Branch                   │
-                    │ Product                  │
-                    │ Repository interfaces    │
-                    └──────────────────────────┘
+``` bash
+java -version
 ```
 
-La persistencia utiliza el patrón **Repository / Adapter**.
+Y Docker con:
 
-Las interfaces de repositorio pertenecen al dominio, mientras que sus implementaciones se encuentran en infraestructura.
-
-Por ejemplo:
-
-```text
-FranchiseRepository
-        ▲
-        │
-FranchiseRepositoryAdapter
-        │
-        ▼
-FranchiseJpaRepository
-        │
-        ▼
-PostgreSQL
+``` bash
+docker --version
+docker compose version
 ```
 
-Los casos de uso encapsulan las reglas de negocio y utilizan las interfaces del dominio para acceder a la persistencia.
+------------------------------------------------------------------------
 
----
+## 3. Arquitectura
 
-## 5. Estructura del proyecto
+El proyecto utiliza una separación por responsabilidades, organizada en
+capas de dominio, aplicación e infraestructura.
 
-```text
+``` text
 src
 └── main
     └── java
@@ -146,42 +81,50 @@ src
 
 ### Domain
 
-Contiene los modelos de negocio y las interfaces de repositorio.
+Contiene los conceptos principales del negocio:
+
+-   `Franchise`
+-   `Branch`
+-   `Product`
+-   Interfaces de repositorio.
 
 ### Application
 
-Contiene los casos de uso que representan las operaciones del sistema.
+Contiene los casos de uso de la aplicación, por ejemplo:
+
+-   Crear franquicia.
+-   Crear sucursal.
+-   Crear producto.
+-   Eliminar producto.
+-   Actualizar stock.
+-   Consultar productos con mayor stock.
+
+Los casos de uso encapsulan las reglas de negocio y coordinan el acceso
+a los repositorios.
 
 ### Infrastructure
 
-Contiene los controladores REST y la implementación de persistencia con Spring Data JPA.
+Contiene los detalles técnicos:
 
----
+-   Controladores REST.
+-   Entidades JPA.
+-   Repositorios Spring Data JPA.
+-   Adaptadores de persistencia.
 
-## 6. Persistencia
+La persistencia utiliza el patrón **Repository / Adapter**, permitiendo
+desacoplar el dominio de la tecnología de persistencia.
 
-La aplicación utiliza PostgreSQL.
+------------------------------------------------------------------------
+
+## 4. Persistencia
+
+La aplicación utiliza **PostgreSQL** como base de datos.
 
 PostgreSQL se ejecuta mediante Docker Compose.
 
-El archivo `docker-compose.yml` configura:
+Configuración local utilizada por la aplicación:
 
-- PostgreSQL 16 Alpine.
-- Base de datos: `franchise`.
-- Usuario: `postgres`.
-- Password: `postgres`.
-- Puerto: `5432`.
-- Volumen persistente: `postgres_data`.
-
-La aplicación Spring Boot se ejecuta localmente y se conecta a PostgreSQL mediante JDBC.
-
----
-
-## 7. Configuración de PostgreSQL
-
-La configuración utilizada por la aplicación es:
-
-```yaml
+``` yaml
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/franchise
@@ -189,187 +132,222 @@ spring:
     password: postgres
 ```
 
-Hibernate está configurado para actualizar automáticamente el esquema:
+El proyecto utiliza Hibernate/JPA para la persistencia de:
 
-```yaml
-spring:
-  jpa:
-    hibernate:
-      ddl-auto: update
-```
+-   Franquicias.
+-   Sucursales.
+-   Productos.
 
-Durante el desarrollo también se encuentra habilitado el logging de SQL.
+Las relaciones entre franquicia, sucursal y producto están representadas
+mediante entidades JPA.
 
----
+------------------------------------------------------------------------
 
-## 8. Ejecución del proyecto
-
-### 8.1 Requisitos previos
-
-Tener instalado:
-
-- Java
-- Docker
-- Docker Compose
-
-### 8.2 Levantar PostgreSQL
+## 5. Ejecutar PostgreSQL con Docker Compose
 
 Desde la raíz del proyecto:
 
-```bash
+``` bash
 docker compose up -d
 ```
 
-Verificar el contenedor:
+Para verificar que el contenedor está ejecutándose:
 
-```bash
+``` bash
 docker ps
 ```
 
-Para detener PostgreSQL:
+Para detener los servicios:
 
-```bash
+``` bash
 docker compose down
 ```
 
-El volumen configurado permite conservar los datos de PostgreSQL entre ejecuciones del contenedor.
+El proyecto utiliza un volumen de Docker para conservar la información
+de PostgreSQL:
 
-### 8.3 Ejecutar la aplicación
-
-La aplicación Spring Boot se ejecuta localmente mediante Gradle.
-
-En Windows:
-
-```bash
-gradlew.bat bootRun
+``` yaml
+volumes:
+  postgres_data:
 ```
 
-En Linux/macOS:
+------------------------------------------------------------------------
 
-```bash
-./gradlew bootRun
-```
+## 6. Ejecutar la aplicación
 
-La API estará disponible en:
-
-```text
-http://localhost:8080
-```
-
-> Nota: actualmente Docker Compose levanta PostgreSQL. La aplicación Spring Boot no se ejecuta mediante Docker porque el proyecto no incluye un `Dockerfile`.
-
----
-
-## 9. Construcción del proyecto
-
-Para limpiar, compilar y ejecutar los tests:
+Con PostgreSQL ejecutándose, iniciar la aplicación con Gradle:
 
 ### Windows
 
-```bash
+``` bash
+gradlew.bat bootRun
+```
+
+### Linux / macOS
+
+``` bash
+./gradlew bootRun
+```
+
+La aplicación estará disponible en:
+
+``` text
+http://localhost:8080
+```
+
+------------------------------------------------------------------------
+
+## 7. Ejecutar los tests
+
+Para ejecutar todos los tests:
+
+### Windows
+
+``` bash
+gradlew.bat clean test
+```
+
+### Linux / macOS
+
+``` bash
+./gradlew clean test
+```
+
+También se puede ejecutar el build completo:
+
+``` bash
 gradlew.bat clean build
 ```
 
-### Linux/macOS
+El proyecto contiene tests unitarios para los casos de uso y las
+principales reglas de negocio.
 
-```bash
-./gradlew clean build
+------------------------------------------------------------------------
+
+## 8. Endpoints principales
+
+La API utiliza como recurso principal:
+
+``` text
+/api/franchises
 ```
-
-El artefacto generado estará disponible en:
-
-```text
-build/libs/
-```
-
----
-
-## 10. Endpoints
 
 ### Crear una franquicia
 
-```http
+``` http
 POST /api/franchises
 ```
 
 Ejemplo:
 
-```json
+``` json
 {
   "name": "Franquicia Test"
 }
 ```
 
----
+------------------------------------------------------------------------
 
 ### Crear una sucursal
 
-```http
+``` http
 POST /api/franchises/{franchiseId}/branches
 ```
 
 Ejemplo:
 
-```json
+``` json
 {
   "name": "Sucursal Centro"
 }
 ```
 
----
+------------------------------------------------------------------------
 
 ### Crear un producto
 
-```http
+``` http
 POST /api/franchises/{franchiseId}/branches/{branchId}/products
 ```
 
 Ejemplo:
 
-```json
+``` json
 {
   "name": "Producto A",
   "stock": 10
 }
 ```
 
----
+Respuesta esperada:
+
+``` json
+{
+  "id": 1,
+  "name": "Producto A",
+  "stock": 10
+}
+```
+
+------------------------------------------------------------------------
 
 ### Eliminar un producto
 
-```http
+``` http
 DELETE /api/franchises/{franchiseId}/branches/{branchId}/products/{productId}
 ```
 
----
+Ejemplo:
 
-### Actualizar el stock de un producto
+``` http
+DELETE /api/franchises/1/branches/1/products/1
+```
 
-```http
+------------------------------------------------------------------------
+
+### Actualizar stock
+
+``` http
 PATCH /api/franchises/{franchiseId}/branches/{branchId}/products/{productId}/stock
 ```
 
 Ejemplo:
 
-```json
+``` json
 {
+  "stock": 25
+}
+```
+
+Respuesta:
+
+``` json
+{
+  "id": 1,
+  "name": "Producto A",
   "stock": 25
 }
 ```
 
 El stock no puede ser `null` ni negativo.
 
----
+------------------------------------------------------------------------
 
-### Consultar el producto con mayor stock por sucursal
+### Consultar producto con mayor stock por sucursal
 
-```http
+``` http
 GET /api/franchises/{franchiseId}/products/max-stock
 ```
 
-Ejemplo de respuesta:
+Ejemplo:
 
-```json
+``` http
+GET /api/franchises/1/products/max-stock
+```
+
+Respuesta:
+
+``` json
 [
   {
     "branchId": 1,
@@ -381,176 +359,162 @@ Ejemplo de respuesta:
 ]
 ```
 
-La respuesta contiene como máximo un producto con mayor stock por cada sucursal que tenga productos.
+El endpoint devuelve el producto con mayor stock de cada sucursal
+perteneciente a la franquicia consultada.
 
----
+------------------------------------------------------------------------
 
-## 11. Validaciones y reglas de negocio
+## 9. Validaciones y manejo de errores
 
-Las reglas de negocio se mantienen dentro de los casos de uso.
+Las reglas de negocio se validan dentro de los casos de uso.
 
 Entre las validaciones implementadas se encuentran:
 
-- La franquicia debe existir antes de crear una sucursal.
-- La sucursal debe pertenecer a la franquicia indicada.
-- El producto debe pertenecer a la sucursal indicada.
-- El stock no puede ser `null`.
-- El stock no puede ser negativo.
-- No se permite actualizar el stock de un producto que no pertenezca a la sucursal indicada.
-- No se permite operar sobre una franquicia inexistente.
-- No se permite operar sobre una sucursal inexistente.
+-   La franquicia debe existir.
+-   La sucursal debe pertenecer a la franquicia indicada.
+-   El producto debe pertenecer a la sucursal indicada.
+-   El stock no puede ser `null`.
+-   El stock no puede ser negativo.
+-   No se permite operar sobre recursos inexistentes.
 
 Cuando un recurso no existe se utiliza `ResourceNotFoundException`.
 
----
+Las reglas de negocio inválidas generan las excepciones
+correspondientes, evitando que una operación inválida llegue a la capa
+de persistencia.
 
-## 12. Tests
+------------------------------------------------------------------------
 
-El proyecto incluye tests unitarios para los principales casos de uso.
+## 10. Modelo de dominio
 
-Entre ellos:
+La estructura conceptual del dominio es:
 
-- Crear franquicia.
-- Crear sucursal.
-- Crear producto.
-- Eliminar producto.
-- Actualizar stock.
-- Obtener productos con mayor stock.
-
-Los tests se ejecutan mediante Gradle:
-
-```bash
-gradlew.bat test
-```
-
-En Linux/macOS:
-
-```bash
-./gradlew test
-```
-
----
-
-## 13. Ejemplo de flujo completo
-
-### 1. Levantar PostgreSQL
-
-```bash
-docker compose up -d
-```
-
-### 2. Ejecutar la aplicación
-
-```bash
-gradlew.bat bootRun
-```
-
-### 3. Crear una franquicia
-
-```http
-POST http://localhost:8080/api/franchises
-```
-
-```json
-{
-  "name": "Franquicia Test"
-}
-```
-
-### 4. Crear una sucursal
-
-```http
-POST http://localhost:8080/api/franchises/1/branches
-```
-
-```json
-{
-  "name": "Sucursal Centro"
-}
-```
-
-### 5. Crear un producto
-
-```http
-POST http://localhost:8080/api/franchises/1/branches/1/products
-```
-
-```json
-{
-  "name": "Producto A",
-  "stock": 10
-}
-```
-
-### 6. Actualizar stock
-
-```http
-PATCH http://localhost:8080/api/franchises/1/branches/1/products/1/stock
-```
-
-```json
-{
-  "stock": 25
-}
-```
-
-### 7. Consultar mayor stock
-
-```http
-GET http://localhost:8080/api/franchises/1/products/max-stock
-```
-
----
-
-## 14. Modelo conceptual
-
-```text
+``` text
 Franchise
-│
-├── id
-├── name
-│
-└── branches
-    │
-    ├── id
-    ├── name
-    │
-    └── products
-        │
-        ├── id
-        ├── name
-        └── stock
+    |
+    +── Branch
+    |      |
+    |      +── Product
+    |
+    +── Branch
+           |
+           +── Product
 ```
 
-Relaciones JPA:
+Una franquicia contiene una lista de sucursales.
 
-```text
-Franchise 1 ──────── N Branch
-Branch    1 ──────── N Product
+Una sucursal contiene una lista de productos.
+
+Un producto contiene:
+
+-   `id`
+-   `name`
+-   `stock`
+
+------------------------------------------------------------------------
+
+## 11. Reglas principales del negocio
+
+El proyecto aplica las siguientes reglas:
+
+1.  Una sucursal pertenece a una franquicia.
+2.  Un producto pertenece a una sucursal.
+3.  El stock debe ser un valor válido, mayor o igual a cero.
+4.  Para actualizar el stock se valida la existencia de la franquicia,
+    sucursal y producto.
+5.  Para eliminar un producto se valida que la franquicia y sucursal
+    existan y que el producto pertenezca a la sucursal.
+6.  El cálculo de mayor stock se realiza individualmente para cada
+    sucursal.
+
+------------------------------------------------------------------------
+
+## 12. Flujo de una operación
+
+Ejemplo: actualización del stock.
+
+``` text
+HTTP Request
+     |
+     v
+ProductController
+     |
+     v
+UpdateProductStockUseCase
+     |
+     +--> Validar stock
+     |
+     +--> Buscar franquicia
+     |
+     +--> Buscar sucursal
+     |
+     +--> Validar producto
+     |
+     v
+ProductRepository
+     |
+     v
+PostgreSQL
 ```
 
-Las entidades de persistencia representan estas relaciones mediante:
+Esta separación permite mantener las reglas de negocio independientes de
+los detalles de infraestructura.
 
-- `@OneToMany`
-- `@ManyToOne`
+------------------------------------------------------------------------
 
----
+## 13. Estructura del proyecto
 
-## 15. Consideraciones
+``` text
+franchise-api
+├── src
+│   ├── main
+│   │   ├── java
+│   │   │   └── com.franchise.franchise_api
+│   │   │       ├── application
+│   │   │       │   └── usecase
+│   │   │       ├── domain
+│   │   │       │   ├── model
+│   │   │       │   └── repository
+│   │   │       └── infrastructure
+│   │   │           ├── controller
+│   │   │           └── persistence
+│   │   │               ├── entity
+│   │   │               └── repository
+│   │   └── resources
+│   │       └── application.yaml
+│   │
+│   └── test
+│
+├── build.gradle
+├── docker-compose.yml
+├── gradlew
+├── gradlew.bat
+├── settings.gradle
+├── .gitignore
+└── README.md
+```
 
-- PostgreSQL se ejecuta mediante Docker Compose.
-- La aplicación Spring Boot se ejecuta localmente mediante Gradle.
-- La información de PostgreSQL puede persistir mediante el volumen configurado en `docker-compose.yml`.
-- No existe actualmente un `Dockerfile` para la aplicación.
-- Las relaciones entre franquicia, sucursal y producto están representadas mediante entidades JPA.
-- Los casos de uso encapsulan las reglas de negocio.
-- El dominio utiliza interfaces de repositorio para desacoplar la persistencia.
-- La validación del stock evita valores negativos y nulos.
-- El cálculo de mayor stock se realiza individualmente para cada sucursal.
-- La solución utiliza PostgreSQL como sistema de persistencia.
+------------------------------------------------------------------------
 
----
+## 14. Consideraciones
 
-## 16. Autor
+-   PostgreSQL se ejecuta mediante Docker Compose.
+-   La información de PostgreSQL puede persistir mediante el volumen
+    configurado en `docker-compose.yml`.
+-   Las relaciones entre franquicia, sucursal y producto están
+    representadas mediante entidades JPA.
+-   Los casos de uso encapsulan las reglas de negocio.
+-   El dominio utiliza interfaces de repositorio para desacoplar la
+    persistencia.
+-   La validación del stock evita valores negativos y nulos.
+-   El cálculo de mayor stock se realiza individualmente para cada
+    sucursal.
+-   La aplicación Spring Boot se ejecuta localmente y se conecta al
+    PostgreSQL expuesto por Docker Compose.
 
-**Juan Andrés SS**
+------------------------------------------------------------------------
+
+## 15. Autor
+
+Proyecto desarrollado como solución al reto técnico de API para gestión
+de franquicias, sucursales y productos.
