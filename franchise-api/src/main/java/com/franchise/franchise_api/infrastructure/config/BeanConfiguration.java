@@ -1,0 +1,16 @@
+package com.franchise.franchise_api.infrastructure.config;
+
+import com.franchise.franchise_api.application.usecase.CreateFranchiseUseCase;
+import com.franchise.franchise_api.domain.repository.FranchiseRepository;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+public class BeanConfiguration {
+    @Bean
+    public CreateFranchiseUseCase createFranchiseUseCase(
+            FranchiseRepository franchiseRepository) {
+
+        return new CreateFranchiseUseCase(franchiseRepository);
+    }
+}
