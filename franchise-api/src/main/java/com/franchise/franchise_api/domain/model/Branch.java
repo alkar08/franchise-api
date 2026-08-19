@@ -20,7 +20,13 @@ public class Branch {
     public void addProduct(Product product){
         this.products.add(product);
     }
-    public void removeProduct(Long productId){
-        this.products.removeIf(product -> product.getId().equals(productId));
+    public void removeProduct(Long productId) {
+
+        boolean removed = this.products.removeIf(product ->
+                product.getId().equals(productId));
+
+        if (!removed) {
+            throw new IllegalArgumentException("Product not found");
+        }
     }
 }

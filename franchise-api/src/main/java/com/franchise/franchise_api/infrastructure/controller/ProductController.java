@@ -1,6 +1,7 @@
 package com.franchise.franchise_api.infrastructure.controller;
 
 import com.franchise.franchise_api.application.usecase.CreateProductUseCase;
+import com.franchise.franchise_api.application.usecase.DeleteProductUseCase;
 import com.franchise.franchise_api.domain.model.Franchise;
 import com.franchise.franchise_api.infrastructure.controller.dto.CreateProductRequest;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class ProductController {
     private final CreateProductUseCase createProductUseCase;
+    private final DeleteProductUseCase deleteProductUseCase;
 
     @PostMapping("/{franchiseId}/branches/{branchId}/products")
     @ResponseStatus(HttpStatus.CREATED)
@@ -30,5 +32,20 @@ public class ProductController {
 
         return ResponseEntity.ok(franchise);
 
+    }
+
+    @DeleteMapping("/{franchiseId}/branches/{branchId}/products/{productId}")
+    public ResponseEntity<Franchise> deleteProduct(
+            @PathVariable Long franchiseId,
+            @PathVariable Long branchId,
+            @PathVariable Long productId) {
+
+        Franchise franchise = deleteProductUseCase.execute(
+                franchiseId,
+                branchId,
+                productId
+        );
+
+        return ResponseEntity.ok(franchise);
     }
 }
