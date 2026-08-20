@@ -3,6 +3,7 @@ package com.franchise.franchise_api.application.usecase;
 import com.franchise.franchise_api.domain.model.Branch;
 import com.franchise.franchise_api.domain.model.Franchise;
 import com.franchise.franchise_api.domain.model.Product;
+import com.franchise.franchise_api.domain.repository.BranchRepository;
 import com.franchise.franchise_api.domain.repository.FranchiseRepository;
 import com.franchise.franchise_api.domain.repository.ProductRepository;
 import com.franchise.franchise_api.infrastructure.controller.exception.ResourceNotFoundException;
@@ -15,6 +16,7 @@ public class CreateProductUseCase {
 
     private final FranchiseRepository franchiseRepository;
     private final ProductRepository productRepository;
+    private final BranchRepository branchRepository;
 
     public Mono<Product> execute(
             Long franchiseId,
@@ -32,23 +34,31 @@ public class CreateProductUseCase {
                         )
                 )
 
-                .flatMap(franchise -> {
+                .flatMap(franchise ->
+                        branchRepository.findByIdAndFranchiseId(
+                                branchId,
+                                franchiseId
+                        )
+                )
 
-                    franchise.getBranches()
-                            .stream()
-                            .filter(branch -> branch.getId().equals(branchId))
-                            .findFirst()
-                            .orElseThrow(() ->
-                                    new ResourceNotFoundException(
-                                            "Branch not found"
-                                    )
-                            );
+                .switchIfEmpty(
+                        Mono.error(
+                                new ResourceNotFoundException(
+                                        "Branch not found"
+                                )
+                        )
+                )
+
+                .flatMap(branch -> {
 
                     Product product = new Product();
                     product.setName(name);
                     product.setStock(stock);
 
-                    return productRepository.save(branchId, product);
+                    return productRepository.save(
+                            branchId,
+                            product
+                    );
                 });
     }
 }

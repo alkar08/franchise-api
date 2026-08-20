@@ -27,12 +27,23 @@ public class BranchRepositoryAdapter implements BranchRepository {
                 .map(this::toDomain);
     }
 
+    @Override
+    public Mono<Branch> findByIdAndFranchiseId(
+            Long branchId,
+            Long franchiseId) {
+
+        return branchR2dbcRepository
+                .findByIdAndFranchiseId(branchId, franchiseId)
+                .map(this::toDomain);
+    }
+
     private Branch toDomain(BranchEntity entity) {
 
         Branch branch = new Branch();
 
         branch.setId(entity.getId());
         branch.setName(entity.getName());
+       // branch.setFranchiseId(entity.getFranchiseId());
 
         return branch;
     }

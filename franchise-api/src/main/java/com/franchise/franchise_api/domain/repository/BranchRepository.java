@@ -5,4 +5,8 @@ import reactor.core.publisher.Mono;
 
 public interface BranchRepository {
     Mono<Branch> save(Long franchiseId, Branch branch);
+    Mono<Branch> findByIdAndFranchiseId(
+            Long branchId,
+            Long franchiseId
+    );
 }

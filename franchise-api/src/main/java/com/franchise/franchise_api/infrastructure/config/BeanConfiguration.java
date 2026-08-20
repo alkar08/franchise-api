@@ -25,9 +25,10 @@ public class BeanConfiguration {
     @Bean
     public CreateProductUseCase createProductUseCase(
             FranchiseRepository franchiseRepository,
-            ProductRepository productRepository) {
+            ProductRepository productRepository,
+            BranchRepository branchRepository) {
 
-        return new CreateProductUseCase(franchiseRepository, productRepository);
+        return new CreateProductUseCase(franchiseRepository, productRepository, branchRepository);
     }
 
     @Bean
