@@ -1,6 +1,5 @@
 package com.franchise.franchise_api.infrastructure.persistence.repository;
 
-import com.franchise.franchise_api.domain.model.Branch;
 import com.franchise.franchise_api.domain.model.Franchise;
 import com.franchise.franchise_api.domain.model.Product;
 import com.franchise.franchise_api.domain.repository.FranchiseRepository;
