@@ -11,9 +11,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
 
 import java.util.List;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.verify;
@@ -79,42 +81,39 @@ class GetMaxStockProductsUseCaseTest {
         ));
 
         when(franchiseRepository.findById(1L))
-                .thenReturn(Optional.of(franchise));
-
+                .thenReturn(Mono.just(franchise));
 
         // Act
-
-        List<MaxStockProductResponse> result =
+        Flux<MaxStockProductResponse> result =
                 getMaxStockProductsUseCase.execute(1L);
 
-
         // Assert
-
-        assertNotNull(result);
-
-        assertEquals(2, result.size());
-
-        assertEquals(
-                new MaxStockProductResponse(
-                        1L,
-                        "Sucursal Centro",
-                        2L,
-                        "Producto B",
-                        50
-                ),
-                result.get(0)
-        );
-
-        assertEquals(
-                new MaxStockProductResponse(
-                        2L,
-                        "Sucursal Norte",
-                        4L,
-                        "Producto D",
-                        80
-                ),
-                result.get(1)
-        );
+        StepVerifier.create(result)
+                .assertNext(response -> {
+                    assertEquals(
+                            new MaxStockProductResponse(
+                                    1L,
+                                    "Sucursal Centro",
+                                    2L,
+                                    "Producto B",
+                                    50
+                            ),
+                            response
+                    );
+                })
+                .assertNext(response -> {
+                    assertEquals(
+                            new MaxStockProductResponse(
+                                    2L,
+                                    "Sucursal Norte",
+                                    4L,
+                                    "Producto D",
+                                    80
+                            ),
+                            response
+                    );
+                })
+                .verifyComplete();
 
         verify(franchiseRepository).findById(1L);
     }
@@ -124,7 +123,6 @@ class GetMaxStockProductsUseCaseTest {
     void shouldIgnoreBranchesWithoutProducts() {
 
         // Arrange
-
         Product product = new Product();
         product.setId(1L);
         product.setName("Producto A");
@@ -149,61 +147,58 @@ class GetMaxStockProductsUseCaseTest {
         ));
 
         when(franchiseRepository.findById(1L))
-                .thenReturn(Optional.of(franchise));
-
+                .thenReturn(Mono.just(franchise));
 
         // Act
-
-        List<MaxStockProductResponse> result =
+        Flux<MaxStockProductResponse> result =
                 getMaxStockProductsUseCase.execute(1L);
 
-
         // Assert
-
-        assertNotNull(result);
-
-        assertEquals(1, result.size());
-
-        assertEquals(
-                new MaxStockProductResponse(
-                        1L,
-                        "Sucursal Centro",
-                        1L,
-                        "Producto A",
-                        20
-                ),
-                result.get(0)
-        );
+        StepVerifier.create(result)
+                .assertNext(response -> {
+                    assertEquals(
+                            new MaxStockProductResponse(
+                                    1L,
+                                    "Sucursal Centro",
+                                    1L,
+                                    "Producto A",
+                                    20
+                            ),
+                            response
+                    );
+                })
+                .verifyComplete();
 
         verify(franchiseRepository).findById(1L);
     }
+
+
     @Test
     void shouldThrowExceptionWhenFranchiseDoesNotExist() {
 
         // Arrange
         when(franchiseRepository.findById(1L))
-                .thenReturn(Optional.empty());
+                .thenReturn(Mono.empty());
 
-        // Act & Assert
-        ResourceNotFoundException exception = assertThrows(
-                ResourceNotFoundException.class,
-                () -> getMaxStockProductsUseCase.execute(1L)
-        );
+        // Act
+        Flux<MaxStockProductResponse> result =
+                getMaxStockProductsUseCase.execute(1L);
 
-        assertEquals(
-                "Franchise not found",
-                exception.getMessage()
-        );
+        // Assert
+        StepVerifier.create(result)
+                .expectErrorMatches(error ->
+                        error instanceof ResourceNotFoundException
+                                && error.getMessage().equals("Franchise not found")
+                )
+                .verify();
 
         verify(franchiseRepository).findById(1L);
     }
-
 
     @Test
     void shouldReturnOnlyProductWithHighestStock() {
 
         // Arrange
-
         Product productA = new Product();
         productA.setId(1L);
         productA.setName("Producto A");
@@ -234,36 +229,35 @@ class GetMaxStockProductsUseCaseTest {
         franchise.setBranches(List.of(branch));
 
         when(franchiseRepository.findById(1L))
-                .thenReturn(Optional.of(franchise));
+                .thenReturn(Mono.just(franchise));
 
         // Act
-
-        List<MaxStockProductResponse> result =
+        Flux<MaxStockProductResponse> result =
                 getMaxStockProductsUseCase.execute(1L);
 
         // Assert
-
-        assertEquals(1, result.size());
-
-        assertEquals(
-                new MaxStockProductResponse(
-                        1L,
-                        "Sucursal Centro",
-                        2L,
-                        "Producto B",
-                        100
-                ),
-                result.get(0)
-        );
+        StepVerifier.create(result)
+                .assertNext(response -> {
+                    assertEquals(
+                            new MaxStockProductResponse(
+                                    1L,
+                                    "Sucursal Centro",
+                                    2L,
+                                    "Producto B",
+                                    100
+                            ),
+                            response
+                    );
+                })
+                .verifyComplete();
 
         verify(franchiseRepository).findById(1L);
     }
 
     @Test
-    void shouldReturnEmptyListWhenAllBranchesHaveNoProducts() {
+    void shouldReturnEmptyFluxWhenAllBranchesHaveNoProducts() {
 
         // Arrange
-
         Branch branch1 = new Branch();
         branch1.setId(1L);
         branch1.setName("Sucursal Centro");
@@ -283,17 +277,15 @@ class GetMaxStockProductsUseCaseTest {
         ));
 
         when(franchiseRepository.findById(1L))
-                .thenReturn(Optional.of(franchise));
+                .thenReturn(Mono.just(franchise));
 
         // Act
-
-        List<MaxStockProductResponse> result =
+        Flux<MaxStockProductResponse> result =
                 getMaxStockProductsUseCase.execute(1L);
 
         // Assert
-
-        assertNotNull(result);
-        assertTrue(result.isEmpty());
+        StepVerifier.create(result)
+                .verifyComplete();
 
         verify(franchiseRepository).findById(1L);
     }

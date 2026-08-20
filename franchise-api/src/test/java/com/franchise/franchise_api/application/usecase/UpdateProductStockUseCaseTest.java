@@ -11,9 +11,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
 
 import java.util.List;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -29,7 +30,6 @@ class UpdateProductStockUseCaseTest {
 
     @InjectMocks
     private UpdateProductStockUseCase updateProductStockUseCase;
-
 
     @Test
     void shouldUpdateProductStockSuccessfully() {
@@ -56,13 +56,13 @@ class UpdateProductStockUseCaseTest {
         updatedProduct.setStock(25);
 
         when(franchiseRepository.findById(1L))
-                .thenReturn(Optional.of(franchise));
+                .thenReturn(Mono.just(franchise));
 
         when(productRepository.updateStock(1L, 25))
-                .thenReturn(updatedProduct);
+                .thenReturn(Mono.just(updatedProduct));
 
         // Act
-        Product result = updateProductStockUseCase.execute(
+        Mono<Product> result = updateProductStockUseCase.execute(
                 1L,
                 1L,
                 1L,
@@ -70,10 +70,14 @@ class UpdateProductStockUseCaseTest {
         );
 
         // Assert
-        assertNotNull(result);
-        assertEquals(1L, result.getId());
-        assertEquals("Producto A", result.getName());
-        assertEquals(25, result.getStock());
+        StepVerifier.create(result)
+                .assertNext(productResult -> {
+                    assertNotNull(productResult);
+                    assertEquals(1L, productResult.getId());
+                    assertEquals("Producto A", productResult.getName());
+                    assertEquals(25, productResult.getStock());
+                })
+                .verifyComplete();
 
         verify(franchiseRepository).findById(1L);
         verify(productRepository).updateStock(1L, 25);
@@ -83,21 +87,23 @@ class UpdateProductStockUseCaseTest {
     @Test
     void shouldThrowExceptionWhenStockIsNull() {
 
-        // Act & Assert
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
-                () -> updateProductStockUseCase.execute(
-                        1L,
-                        1L,
-                        1L,
-                        null
-                )
+        // Act
+        Mono<Product> result = updateProductStockUseCase.execute(
+                1L,
+                1L,
+                1L,
+                null
         );
 
-        assertEquals(
-                "Stock cannot be null or negative",
-                exception.getMessage()
-        );
+        // Assert
+        StepVerifier.create(result)
+                .expectErrorMatches(error ->
+                        error instanceof IllegalArgumentException &&
+                                error.getMessage().equals(
+                                        "Stock cannot be null or negative"
+                                )
+                )
+                .verify();
 
         verifyNoInteractions(franchiseRepository);
         verifyNoInteractions(productRepository);
@@ -107,21 +113,23 @@ class UpdateProductStockUseCaseTest {
     @Test
     void shouldThrowExceptionWhenStockIsNegative() {
 
-        // Act & Assert
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
-                () -> updateProductStockUseCase.execute(
-                        1L,
-                        1L,
-                        1L,
-                        -5
-                )
+        // Act
+        Mono<Product> result = updateProductStockUseCase.execute(
+                1L,
+                1L,
+                1L,
+                -5
         );
 
-        assertEquals(
-                "Stock cannot be null or negative",
-                exception.getMessage()
-        );
+        // Assert
+        StepVerifier.create(result)
+                .expectErrorMatches(error ->
+                        error instanceof IllegalArgumentException &&
+                                error.getMessage().equals(
+                                        "Stock cannot be null or negative"
+                                )
+                )
+                .verify();
 
         verifyNoInteractions(franchiseRepository);
         verifyNoInteractions(productRepository);
@@ -133,25 +141,28 @@ class UpdateProductStockUseCaseTest {
 
         // Arrange
         when(franchiseRepository.findById(1L))
-                .thenReturn(Optional.empty());
+                .thenReturn(Mono.empty());
 
-        // Act & Assert
-        ResourceNotFoundException exception = assertThrows(
-                ResourceNotFoundException.class,
-                () -> updateProductStockUseCase.execute(
-                        1L,
-                        1L,
-                        1L,
-                        25
+        // Act
+        Mono<Product> result = updateProductStockUseCase.execute(
+                1L,
+                1L,
+                1L,
+                25
+        );
+
+        // Assert
+        StepVerifier.create(result)
+                .expectErrorMatches(error ->
+                        error instanceof ResourceNotFoundException &&
+                                error.getMessage().equals(
+                                        "Franchise not found"
+                                )
                 )
-        );
-
-        assertEquals(
-                "Franchise not found",
-                exception.getMessage()
-        );
+                .verify();
 
         verify(franchiseRepository).findById(1L);
+
         verify(productRepository, never())
                 .updateStock(anyLong(), anyInt());
     }
@@ -171,25 +182,28 @@ class UpdateProductStockUseCaseTest {
         franchise.setBranches(List.of(branch));
 
         when(franchiseRepository.findById(1L))
-                .thenReturn(Optional.of(franchise));
+                .thenReturn(Mono.just(franchise));
 
-        // Act & Assert
-        ResourceNotFoundException exception = assertThrows(
-                ResourceNotFoundException.class,
-                () -> updateProductStockUseCase.execute(
-                        1L,
-                        1L,
-                        1L,
-                        25
+        // Act
+        Mono<Product> result = updateProductStockUseCase.execute(
+                1L,
+                1L,
+                1L,
+                25
+        );
+
+        // Assert
+        StepVerifier.create(result)
+                .expectErrorMatches(error ->
+                        error instanceof ResourceNotFoundException &&
+                                error.getMessage().equals(
+                                        "Branch not found in franchise"
+                                )
                 )
-        );
-
-        assertEquals(
-                "Branch not found in franchise",
-                exception.getMessage()
-        );
+                .verify();
 
         verify(franchiseRepository).findById(1L);
+
         verify(productRepository, never())
                 .updateStock(anyLong(), anyInt());
     }
@@ -215,25 +229,28 @@ class UpdateProductStockUseCaseTest {
         franchise.setBranches(List.of(branch));
 
         when(franchiseRepository.findById(1L))
-                .thenReturn(Optional.of(franchise));
+                .thenReturn(Mono.just(franchise));
 
-        // Act & Assert
-        ResourceNotFoundException exception = assertThrows(
-                ResourceNotFoundException.class,
-                () -> updateProductStockUseCase.execute(
-                        1L,
-                        1L,
-                        1L,
-                        25
+        // Act
+        Mono<Product> result = updateProductStockUseCase.execute(
+                1L,
+                1L,
+                1L,
+                25
+        );
+
+        // Assert
+        StepVerifier.create(result)
+                .expectErrorMatches(error ->
+                        error instanceof ResourceNotFoundException &&
+                                error.getMessage().equals(
+                                        "Product not found in branch"
+                                )
                 )
-        );
-
-        assertEquals(
-                "Product not found in branch",
-                exception.getMessage()
-        );
+                .verify();
 
         verify(franchiseRepository).findById(1L);
+
         verify(productRepository, never())
                 .updateStock(anyLong(), anyInt());
     }
@@ -264,13 +281,13 @@ class UpdateProductStockUseCaseTest {
         updatedProduct.setStock(0);
 
         when(franchiseRepository.findById(1L))
-                .thenReturn(Optional.of(franchise));
+                .thenReturn(Mono.just(franchise));
 
         when(productRepository.updateStock(1L, 0))
-                .thenReturn(updatedProduct);
+                .thenReturn(Mono.just(updatedProduct));
 
         // Act
-        Product result = updateProductStockUseCase.execute(
+        Mono<Product> result = updateProductStockUseCase.execute(
                 1L,
                 1L,
                 1L,
@@ -278,8 +295,13 @@ class UpdateProductStockUseCaseTest {
         );
 
         // Assert
-        assertNotNull(result);
-        assertEquals(0, result.getStock());
+        StepVerifier.create(result)
+                .assertNext(productResult -> {
+                    assertNotNull(productResult);
+                    assertEquals(1L, productResult.getId());
+                    assertEquals(0, productResult.getStock());
+                })
+                .verifyComplete();
 
         verify(franchiseRepository).findById(1L);
         verify(productRepository).updateStock(1L, 0);
