@@ -46,6 +46,7 @@ public class BranchRepositoryAdapter implements BranchRepository {
         Branch branch = new Branch();
         branch.setId(entity.getId());
         branch.setName(entity.getName());
+        branch.setFranchiseId(entity.getFranchiseId());
         return branch;
     }
 }
