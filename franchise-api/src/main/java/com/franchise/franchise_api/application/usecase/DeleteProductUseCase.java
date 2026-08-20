@@ -1,6 +1,7 @@
 package com.franchise.franchise_api.application.usecase;
 
 
+import com.franchise.franchise_api.domain.repository.BranchRepository;
 import com.franchise.franchise_api.domain.repository.FranchiseRepository;
 import com.franchise.franchise_api.domain.repository.ProductRepository;
 import com.franchise.franchise_api.infrastructure.controller.exception.ResourceNotFoundException;
@@ -12,6 +13,7 @@ public class DeleteProductUseCase {
 
     private final FranchiseRepository franchiseRepository;
     private final ProductRepository productRepository;
+    private final BranchRepository branchRepository;
 
     public Mono<Void> execute(
             Long franchiseId,
@@ -28,33 +30,40 @@ public class DeleteProductUseCase {
                         )
                 )
 
-                .flatMap(franchise -> {
-
-                    boolean branchExists = franchise.getBranches()
-                            .stream()
-                            .anyMatch(branch ->
-                                    branch.getId().equals(branchId));
-
-                    if (!branchExists) {
-                        return Mono.error(
-                                new ResourceNotFoundException(
-                                        "Branch not found"
-                                )
-                        );
-                    }
-
-                    return productRepository
-                            .findByIdAndBranchId(productId, branchId);
-                })
-
-                .switchIfEmpty(
-                        Mono.error(
-                                new IllegalArgumentException("Product not found")
+                .flatMap(franchise ->
+                        branchRepository.findByIdAndFranchiseId(
+                                branchId,
+                                franchiseId
                         )
                 )
 
-                .then(Mono.defer(() ->
-                        productRepository.deleteById(productId)
-                ));
+                .switchIfEmpty(
+                        Mono.error(
+                                new ResourceNotFoundException(
+                                        "Branch not found"
+                                )
+                        )
+                )
+
+                .flatMap(branch ->
+                        productRepository.findByIdAndBranchId(
+                                productId,
+                                branchId
+                        )
+                )
+
+                .switchIfEmpty(
+                        Mono.error(
+                                new ResourceNotFoundException(
+                                        "Product not found"
+                                )
+                        )
+                )
+
+                .then(
+                        Mono.defer(() ->
+                                productRepository.deleteById(productId)
+                        )
+                );
     }
 }

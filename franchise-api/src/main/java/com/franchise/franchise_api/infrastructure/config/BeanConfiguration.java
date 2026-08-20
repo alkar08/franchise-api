@@ -34,9 +34,10 @@ public class BeanConfiguration {
     @Bean
     public DeleteProductUseCase deleteProductUseCase(
             FranchiseRepository franchiseRepository,
-            ProductRepository productRepository) {
+            ProductRepository productRepository,
+            BranchRepository branchRepository) {
 
-        return new DeleteProductUseCase(franchiseRepository, productRepository);
+        return new DeleteProductUseCase(franchiseRepository, productRepository, branchRepository);
     }
     @Bean
     public UpdateProductStockUseCase UpdateProductStockUseCase (
