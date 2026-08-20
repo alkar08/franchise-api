@@ -62,6 +62,12 @@ public class BeanConfiguration {
             FranchiseRepository franchiseRepository) {
 
         return new UpdateFranchiseNameUseCase(franchiseRepository);
+    }  @Bean
+    public UpdateBranchNameUseCase updateBranchNameUseCase(
+            FranchiseRepository franchiseRepository,
+            BranchRepository branchRepository) {
+
+        return new UpdateBranchNameUseCase(franchiseRepository, branchRepository);
     }
 
 
