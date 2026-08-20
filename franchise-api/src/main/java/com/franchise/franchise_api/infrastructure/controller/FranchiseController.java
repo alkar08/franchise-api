@@ -9,6 +9,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 import java.util.List;
 
@@ -21,18 +23,23 @@ public class FranchiseController {
     private final GetMaxStockProductsUseCase getMaxStockProductsUseCase;
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public Franchise create(@RequestBody CreateFranchiseRequest request){
-        return createFranchiseUseCase.execute(request.name());
+    public Mono<ResponseEntity<Franchise>> create(
+            @RequestBody CreateFranchiseRequest request) {
+
+        return createFranchiseUseCase
+                .execute(request.name())
+                .map(franchise ->
+                        ResponseEntity
+                                .status(HttpStatus.CREATED)
+                                .body(franchise)
+                );
     }
 
     @GetMapping("/{franchiseId}/products/max-stock")
-    public ResponseEntity<List<MaxStockProductResponse>> getMaxStockProducts(
+    public Flux<MaxStockProductResponse> getMaxStockProducts(
             @PathVariable Long franchiseId) {
 
-        List<MaxStockProductResponse> products =
-                getMaxStockProductsUseCase.execute(franchiseId);
-
-        return ResponseEntity.ok(products);
+        return getMaxStockProductsUseCase.execute(franchiseId);
     }
+
 }

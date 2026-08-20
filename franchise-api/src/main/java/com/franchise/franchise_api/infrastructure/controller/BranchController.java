@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import reactor.core.publisher.Mono;
 
 @RestController
 @RequestMapping("/api/franchises")
@@ -16,16 +17,17 @@ public class BranchController {
     private final CreateBranchUseCase createBranchUseCase;
 
     @PostMapping("/{franchiseId}/branches")
-    @ResponseStatus(HttpStatus.CREATED)
-    public ResponseEntity<Franchise> createBranch(
+    public Mono<ResponseEntity<Franchise>> createBranch(
             @PathVariable Long franchiseId,
             @RequestBody CreateBranchRequest request) {
 
-        Franchise franchise = createBranchUseCase.execute(
-                franchiseId,
-                request.name()
-        );
-
-        return ResponseEntity.ok(franchise);
+        return createBranchUseCase.execute(
+                        franchiseId,
+                        request.name()
+                )
+                .map(franchise ->
+                        ResponseEntity.status(HttpStatus.CREATED)
+                                .body(franchise)
+                );
     }
 }

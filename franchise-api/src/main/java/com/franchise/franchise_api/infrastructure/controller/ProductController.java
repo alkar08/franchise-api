@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import reactor.core.publisher.Mono;
 
 @RestController
 @RequestMapping("/api/franchises")
@@ -23,51 +24,47 @@ public class ProductController {
 
     @PostMapping("/{franchiseId}/branches/{branchId}/products")
     @ResponseStatus(HttpStatus.CREATED)
-    public ResponseEntity<Franchise> createProduct(
+    public Mono<ResponseEntity<Franchise>> createProduct(
             @PathVariable Long franchiseId,
             @PathVariable Long branchId,
             @RequestBody CreateProductRequest request) {
 
-        Franchise franchise = createProductUseCase.execute(
+        return createProductUseCase.execute(
                 franchiseId,
                 branchId,
                 request.name(),
                 request.stock()
+        ).map(franchise ->
+                ResponseEntity.status(HttpStatus.CREATED)
+                        .body(franchise)
         );
-
-        return ResponseEntity.ok(franchise);
-
     }
 
     @DeleteMapping("/{franchiseId}/branches/{branchId}/products/{productId}")
-    public ResponseEntity<Franchise> deleteProduct(
+    public Mono<ResponseEntity<Franchise>> deleteProduct(
             @PathVariable Long franchiseId,
             @PathVariable Long branchId,
             @PathVariable Long productId) {
 
-        Franchise franchise = deleteProductUseCase.execute(
+        return deleteProductUseCase.execute(
                 franchiseId,
                 branchId,
                 productId
-        );
-
-        return ResponseEntity.ok(franchise);
+        ).map(ResponseEntity::ok);
     }
 
     @PatchMapping("/{franchiseId}/branches/{branchId}/products/{productId}/stock")
-    public ResponseEntity<Product> updateStock(
+    public Mono<ResponseEntity<Product>> updateStock(
             @PathVariable Long franchiseId,
             @PathVariable Long branchId,
             @PathVariable Long productId,
             @RequestBody UpdateProductStockRequest request) {
 
-        Product product = updateProductStockUseCase.execute(
+        return updateProductStockUseCase.execute(
                 franchiseId,
                 branchId,
                 productId,
                 request.stock()
-        );
-
-        return ResponseEntity.ok(product);
+        ).map(ResponseEntity::ok);
     }
 }
