@@ -4,8 +4,8 @@ import com.franchise.franchise_api.domain.model.Branch;
 import com.franchise.franchise_api.domain.model.Franchise;
 import com.franchise.franchise_api.domain.model.Product;
 import com.franchise.franchise_api.domain.repository.FranchiseRepository;
+import com.franchise.franchise_api.domain.repository.ProductRepository;
 import com.franchise.franchise_api.infrastructure.controller.exception.ResourceNotFoundException;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -17,6 +17,8 @@ import reactor.test.StepVerifier;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.util.ArrayList;
 import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -24,6 +26,9 @@ class CreateProductUseCaseTest {
 
     @Mock
     private FranchiseRepository franchiseRepository;
+
+    @Mock
+    private ProductRepository productRepository;
 
     @InjectMocks
     private CreateProductUseCase createProductUseCase;
@@ -44,61 +49,42 @@ class CreateProductUseCaseTest {
         branch.setName("Sucursal Centro");
         branch.setProducts(new ArrayList<>());
 
-        franchise.setBranches(new ArrayList<>(List.of(branch)));
+        franchise.setBranches(
+                new ArrayList<>(List.of(branch))
+        );
+
+        Product savedProduct = new Product();
+        savedProduct.setId(1L);
+        savedProduct.setName("Producto A");
+        savedProduct.setStock(10);
 
         when(franchiseRepository.findById(franchiseId))
                 .thenReturn(Mono.just(franchise));
 
-        when(franchiseRepository.save(franchise))
-                .thenReturn(Mono.just(franchise));
+        when(productRepository.save(
+                eq(branchId),
+                any(Product.class)
+        )).thenReturn(Mono.just(savedProduct));
 
         // Act
-        Mono<Franchise> result = createProductUseCase.execute(
-                franchiseId,
-                branchId,
-                "Producto A",
-                10
-        );
+        Mono<Product> result =
+                createProductUseCase.execute(
+                        franchiseId,
+                        branchId,
+                        "Producto A",
+                        10
+                );
 
         // Assert
         StepVerifier.create(result)
-                .assertNext(savedFranchise -> {
+                .assertNext(product -> {
+
+                    assertNotNull(product);
 
                     assertEquals(
-                            franchiseId,
-                            savedFranchise.getId()
+                            1L,
+                            product.getId()
                     );
-
-                    assertEquals(
-                            "Franquicia Test",
-                            savedFranchise.getName()
-                    );
-
-                    assertEquals(
-                            1,
-                            savedFranchise.getBranches().size()
-                    );
-
-                    Branch resultBranch =
-                            savedFranchise.getBranches().get(0);
-
-                    assertEquals(
-                            branchId,
-                            resultBranch.getId()
-                    );
-
-                    assertEquals(
-                            "Sucursal Centro",
-                            resultBranch.getName()
-                    );
-
-                    assertEquals(
-                            1,
-                            resultBranch.getProducts().size()
-                    );
-
-                    Product product =
-                            resultBranch.getProducts().get(0);
 
                     assertEquals(
                             "Producto A",
@@ -115,8 +101,11 @@ class CreateProductUseCaseTest {
         verify(franchiseRepository)
                 .findById(franchiseId);
 
-        verify(franchiseRepository)
-                .save(franchise);
+        verify(productRepository)
+                .save(
+                        eq(branchId),
+                        any(Product.class)
+                );
     }
 
     @Test
@@ -130,7 +119,7 @@ class CreateProductUseCaseTest {
                 .thenReturn(Mono.empty());
 
         // Act
-        Mono<Franchise> result =
+        Mono<Product> result =
                 createProductUseCase.execute(
                         franchiseId,
                         branchId,
@@ -150,8 +139,7 @@ class CreateProductUseCaseTest {
         verify(franchiseRepository)
                 .findById(franchiseId);
 
-        verify(franchiseRepository, never())
-                .save(any(Franchise.class));
+        verifyNoInteractions(productRepository);
     }
 
     @Test
@@ -170,13 +158,15 @@ class CreateProductUseCaseTest {
         branch.setName("Sucursal Centro");
         branch.setProducts(new ArrayList<>());
 
-        franchise.setBranches(new ArrayList<>(List.of(branch)));
+        franchise.setBranches(
+                new ArrayList<>(List.of(branch))
+        );
 
         when(franchiseRepository.findById(franchiseId))
                 .thenReturn(Mono.just(franchise));
 
         // Act
-        Mono<Franchise> result =
+        Mono<Product> result =
                 createProductUseCase.execute(
                         franchiseId,
                         branchId,
@@ -196,7 +186,6 @@ class CreateProductUseCaseTest {
         verify(franchiseRepository)
                 .findById(franchiseId);
 
-        verify(franchiseRepository, never())
-                .save(any(Franchise.class));
+        verifyNoInteractions(productRepository);
     }
 }

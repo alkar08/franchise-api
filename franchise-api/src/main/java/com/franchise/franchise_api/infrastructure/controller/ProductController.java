@@ -24,7 +24,7 @@ public class ProductController {
 
     @PostMapping("/{franchiseId}/branches/{branchId}/products")
     @ResponseStatus(HttpStatus.CREATED)
-    public Mono<ResponseEntity<Franchise>> createProduct(
+    public Mono<Product> createProduct(
             @PathVariable Long franchiseId,
             @PathVariable Long branchId,
             @RequestBody CreateProductRequest request) {
@@ -34,14 +34,12 @@ public class ProductController {
                 branchId,
                 request.name(),
                 request.stock()
-        ).map(franchise ->
-                ResponseEntity.status(HttpStatus.CREATED)
-                        .body(franchise)
         );
     }
 
     @DeleteMapping("/{franchiseId}/branches/{branchId}/products/{productId}")
-    public Mono<ResponseEntity<Franchise>> deleteProduct(
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public Mono<Void> deleteProduct(
             @PathVariable Long franchiseId,
             @PathVariable Long branchId,
             @PathVariable Long productId) {
@@ -50,11 +48,11 @@ public class ProductController {
                 franchiseId,
                 branchId,
                 productId
-        ).map(ResponseEntity::ok);
+        );
     }
 
     @PatchMapping("/{franchiseId}/branches/{branchId}/products/{productId}/stock")
-    public Mono<ResponseEntity<Product>> updateStock(
+    public Mono<Product> updateStock(
             @PathVariable Long franchiseId,
             @PathVariable Long branchId,
             @PathVariable Long productId,
@@ -65,6 +63,6 @@ public class ProductController {
                 branchId,
                 productId,
                 request.stock()
-        ).map(ResponseEntity::ok);
+        );
     }
 }

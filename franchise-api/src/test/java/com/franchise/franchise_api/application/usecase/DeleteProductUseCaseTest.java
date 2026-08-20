@@ -4,6 +4,7 @@ import com.franchise.franchise_api.domain.model.Branch;
 import com.franchise.franchise_api.domain.model.Franchise;
 import com.franchise.franchise_api.domain.model.Product;
 import com.franchise.franchise_api.domain.repository.FranchiseRepository;
+import com.franchise.franchise_api.domain.repository.ProductRepository;
 import com.franchise.franchise_api.infrastructure.controller.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,6 +26,9 @@ class DeleteProductUseCaseTest {
     @Mock
     private FranchiseRepository franchiseRepository;
 
+    @Mock
+    private ProductRepository productRepository;
+
     @InjectMocks
     private DeleteProductUseCase deleteProductUseCase;
 
@@ -44,27 +48,28 @@ class DeleteProductUseCaseTest {
         branch.setId(branchId);
         branch.setName("Sucursal Centro");
 
+        franchise.setBranches(
+                new ArrayList<>(List.of(branch))
+        );
+
         Product product = new Product();
         product.setId(productId);
         product.setName("Producto A");
         product.setStock(10);
 
-        branch.setProducts(
-                new ArrayList<>(List.of(product))
-        );
-
-        franchise.setBranches(
-                new ArrayList<>(List.of(branch))
-        );
-
         when(franchiseRepository.findById(franchiseId))
                 .thenReturn(Mono.just(franchise));
 
-        when(franchiseRepository.save(franchise))
-                .thenReturn(Mono.just(franchise));
+        when(productRepository.findByIdAndBranchId(
+                productId,
+                branchId
+        )).thenReturn(Mono.just(product));
+
+        when(productRepository.deleteById(productId))
+                .thenReturn(Mono.empty());
 
         // Act
-        Mono<Franchise> result =
+        Mono<Void> result =
                 deleteProductUseCase.execute(
                         franchiseId,
                         branchId,
@@ -73,32 +78,19 @@ class DeleteProductUseCaseTest {
 
         // Assert
         StepVerifier.create(result)
-                .assertNext(savedFranchise -> {
-
-                    assertEquals(
-                            franchiseId,
-                            savedFranchise.getId()
-                    );
-
-                    assertEquals(
-                            1,
-                            savedFranchise.getBranches().size()
-                    );
-
-                    Branch resultBranch =
-                            savedFranchise.getBranches().get(0);
-
-                    assertTrue(
-                            resultBranch.getProducts().isEmpty()
-                    );
-                })
                 .verifyComplete();
 
         verify(franchiseRepository)
                 .findById(franchiseId);
 
-        verify(franchiseRepository)
-                .save(franchise);
+        verify(productRepository)
+                .findByIdAndBranchId(
+                        productId,
+                        branchId
+                );
+
+        verify(productRepository)
+                .deleteById(productId);
     }
 
     @Test
@@ -113,7 +105,7 @@ class DeleteProductUseCaseTest {
                 .thenReturn(Mono.empty());
 
         // Act
-        Mono<Franchise> result =
+        Mono<Void> result =
                 deleteProductUseCase.execute(
                         franchiseId,
                         branchId,
@@ -132,8 +124,14 @@ class DeleteProductUseCaseTest {
         verify(franchiseRepository)
                 .findById(franchiseId);
 
-        verify(franchiseRepository, never())
-                .save(any(Franchise.class));
+        verify(productRepository, never())
+                .findByIdAndBranchId(
+                        anyLong(),
+                        anyLong()
+                );
+
+        verify(productRepository, never())
+                .deleteById(anyLong());
     }
 
     @Test
@@ -160,7 +158,7 @@ class DeleteProductUseCaseTest {
                 .thenReturn(Mono.just(franchise));
 
         // Act
-        Mono<Franchise> result =
+        Mono<Void> result =
                 deleteProductUseCase.execute(
                         franchiseId,
                         branchId,
@@ -179,8 +177,14 @@ class DeleteProductUseCaseTest {
         verify(franchiseRepository)
                 .findById(franchiseId);
 
-        verify(franchiseRepository, never())
-                .save(any(Franchise.class));
+        verify(productRepository, never())
+                .findByIdAndBranchId(
+                        anyLong(),
+                        anyLong()
+                );
+
+        verify(productRepository, never())
+                .deleteById(anyLong());
     }
 
     @Test
@@ -191,21 +195,14 @@ class DeleteProductUseCaseTest {
         Long branchId = 1L;
         Long productId = 99L;
 
-        Product product = new Product();
-        product.setId(1L);
-        product.setName("Producto A");
-        product.setStock(10);
+        Franchise franchise = new Franchise();
+        franchise.setId(franchiseId);
+        franchise.setName("Franquicia Test");
 
         Branch branch = new Branch();
         branch.setId(branchId);
         branch.setName("Sucursal Centro");
-        branch.setProducts(
-                new ArrayList<>(List.of(product))
-        );
 
-        Franchise franchise = new Franchise();
-        franchise.setId(franchiseId);
-        franchise.setName("Franquicia Test");
         franchise.setBranches(
                 new ArrayList<>(List.of(branch))
         );
@@ -213,8 +210,13 @@ class DeleteProductUseCaseTest {
         when(franchiseRepository.findById(franchiseId))
                 .thenReturn(Mono.just(franchise));
 
+        when(productRepository.findByIdAndBranchId(
+                productId,
+                branchId
+        )).thenReturn(Mono.empty());
+
         // Act
-        Mono<Franchise> result =
+        Mono<Void> result =
                 deleteProductUseCase.execute(
                         franchiseId,
                         branchId,
@@ -233,7 +235,13 @@ class DeleteProductUseCaseTest {
         verify(franchiseRepository)
                 .findById(franchiseId);
 
-        verify(franchiseRepository, never())
-                .save(any(Franchise.class));
+        verify(productRepository)
+                .findByIdAndBranchId(
+                        productId,
+                        branchId
+                );
+
+        verify(productRepository, never())
+                .deleteById(anyLong());
     }
 }

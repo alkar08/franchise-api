@@ -22,16 +22,18 @@ public class BeanConfiguration {
     }
     @Bean
     public CreateProductUseCase createProductUseCase(
-            FranchiseRepository franchiseRepository) {
+            FranchiseRepository franchiseRepository,
+            ProductRepository productRepository) {
 
-        return new CreateProductUseCase(franchiseRepository);
+        return new CreateProductUseCase(franchiseRepository, productRepository);
     }
 
     @Bean
     public DeleteProductUseCase deleteProductUseCase(
-            FranchiseRepository franchiseRepository) {
+            FranchiseRepository franchiseRepository,
+            ProductRepository productRepository) {
 
-        return new DeleteProductUseCase(franchiseRepository);
+        return new DeleteProductUseCase(franchiseRepository, productRepository);
     }
     @Bean
     public UpdateProductStockUseCase UpdateProductStockUseCase (

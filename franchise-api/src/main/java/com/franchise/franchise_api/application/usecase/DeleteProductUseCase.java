@@ -1,18 +1,19 @@
 package com.franchise.franchise_api.application.usecase;
 
-import com.franchise.franchise_api.domain.model.Branch;
-import com.franchise.franchise_api.domain.model.Franchise;
-import com.franchise.franchise_api.domain.model.Product;
+
 import com.franchise.franchise_api.domain.repository.FranchiseRepository;
+import com.franchise.franchise_api.domain.repository.ProductRepository;
 import com.franchise.franchise_api.infrastructure.controller.exception.ResourceNotFoundException;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import reactor.core.publisher.Mono;
 
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class DeleteProductUseCase {
 
     private final FranchiseRepository franchiseRepository;
-    public Mono<Franchise> execute(
+    private final ProductRepository productRepository;
+
+    public Mono<Void> execute(
             Long franchiseId,
             Long branchId,
             Long productId) {
@@ -21,27 +22,41 @@ public class DeleteProductUseCase {
 
                 .switchIfEmpty(
                         Mono.error(
-                                new ResourceNotFoundException("Franchise not found")
+                                new ResourceNotFoundException(
+                                        "Franchise not found"
+                                )
                         )
                 )
 
-                .map(franchise -> {
+                .flatMap(franchise -> {
 
-                    Branch branch = franchise.getBranches()
+                    boolean branchExists = franchise.getBranches()
                             .stream()
-                            .filter(b -> b.getId().equals(branchId))
-                            .findFirst()
-                            .orElseThrow(
-                                    () -> new ResourceNotFoundException(
-                                            "Branch not found"
-                                    )
-                            );
+                            .anyMatch(branch ->
+                                    branch.getId().equals(branchId));
 
-                    branch.removeProduct(productId);
+                    if (!branchExists) {
+                        return Mono.error(
+                                new ResourceNotFoundException(
+                                        "Branch not found"
+                                )
+                        );
+                    }
 
-                    return franchise;
+                    return productRepository
+                            .findByIdAndBranchId(productId, branchId);
                 })
 
-                .flatMap(franchiseRepository::save);
+                .switchIfEmpty(
+                        Mono.error(
+                                new IllegalArgumentException(
+                                        "Product not found"
+                                )
+                        )
+                )
+
+                .then(Mono.defer(() ->
+                        productRepository.deleteById(productId)
+                ));
     }
 }

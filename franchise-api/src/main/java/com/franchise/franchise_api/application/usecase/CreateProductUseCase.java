@@ -4,15 +4,19 @@ import com.franchise.franchise_api.domain.model.Branch;
 import com.franchise.franchise_api.domain.model.Franchise;
 import com.franchise.franchise_api.domain.model.Product;
 import com.franchise.franchise_api.domain.repository.FranchiseRepository;
+import com.franchise.franchise_api.domain.repository.ProductRepository;
 import com.franchise.franchise_api.infrastructure.controller.exception.ResourceNotFoundException;
 import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import reactor.core.publisher.Mono;
 
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class CreateProductUseCase {
-    private final FranchiseRepository franchiseRepository;
 
-    public Mono<Franchise> execute(
+    private final FranchiseRepository franchiseRepository;
+    private final ProductRepository productRepository;
+
+    public Mono<Product> execute(
             Long franchiseId,
             Long branchId,
             String name,
@@ -22,17 +26,20 @@ public class CreateProductUseCase {
 
                 .switchIfEmpty(
                         Mono.error(
-                                new ResourceNotFoundException("Franchise not found")
+                                new ResourceNotFoundException(
+                                        "Franchise not found"
+                                )
                         )
                 )
-                .map(franchise -> {
 
-                    Branch branch = franchise.getBranches()
+                .flatMap(franchise -> {
+
+                    franchise.getBranches()
                             .stream()
-                            .filter(b -> b.getId().equals(branchId))
+                            .filter(branch -> branch.getId().equals(branchId))
                             .findFirst()
-                            .orElseThrow(
-                                    () -> new ResourceNotFoundException(
+                            .orElseThrow(() ->
+                                    new ResourceNotFoundException(
                                             "Branch not found"
                                     )
                             );
@@ -41,11 +48,7 @@ public class CreateProductUseCase {
                     product.setName(name);
                     product.setStock(stock);
 
-                    branch.addProduct(product);
-
-                    return franchise;
-                })
-
-                .flatMap(franchiseRepository::save);
+                    return productRepository.save(branchId, product);
+                });
     }
 }
