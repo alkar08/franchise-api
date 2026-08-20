@@ -1,6 +1,7 @@
 package com.franchise.franchise_api.infrastructure.controller;
 
 import com.franchise.franchise_api.application.usecase.CreateBranchUseCase;
+import com.franchise.franchise_api.domain.model.Branch;
 import com.franchise.franchise_api.domain.model.Franchise;
 import com.franchise.franchise_api.infrastructure.controller.dto.CreateBranchRequest;
 import lombok.RequiredArgsConstructor;
@@ -17,17 +18,15 @@ public class BranchController {
     private final CreateBranchUseCase createBranchUseCase;
 
     @PostMapping("/{franchiseId}/branches")
-    public Mono<ResponseEntity<Franchise>> createBranch(
+    @ResponseStatus(HttpStatus.CREATED)
+    public Mono<Branch> createBranch(
             @PathVariable Long franchiseId,
             @RequestBody CreateBranchRequest request) {
 
         return createBranchUseCase.execute(
                         franchiseId,
                         request.name()
-                )
-                .map(franchise ->
-                        ResponseEntity.status(HttpStatus.CREATED)
-                                .body(franchise)
                 );
+
     }
 }

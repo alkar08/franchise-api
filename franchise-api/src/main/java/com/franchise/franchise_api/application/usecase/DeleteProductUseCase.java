@@ -49,9 +49,7 @@ public class DeleteProductUseCase {
 
                 .switchIfEmpty(
                         Mono.error(
-                                new IllegalArgumentException(
-                                        "Product not found"
-                                )
+                                new IllegalArgumentException("Product not found")
                         )
                 )
 

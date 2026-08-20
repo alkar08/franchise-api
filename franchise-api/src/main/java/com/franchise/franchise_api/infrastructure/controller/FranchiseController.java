@@ -23,16 +23,12 @@ public class FranchiseController {
     private final GetMaxStockProductsUseCase getMaxStockProductsUseCase;
 
     @PostMapping
-    public Mono<ResponseEntity<Franchise>> create(
+    @ResponseStatus(HttpStatus.CREATED)
+    public Mono<Franchise> create(
             @RequestBody CreateFranchiseRequest request) {
 
         return createFranchiseUseCase
-                .execute(request.name())
-                .map(franchise ->
-                        ResponseEntity
-                                .status(HttpStatus.CREATED)
-                                .body(franchise)
-                );
+                .execute(request.name());
     }
 
     @GetMapping("/{franchiseId}/products/max-stock")

@@ -1,7 +1,7 @@
 package com.franchise.franchise_api.application.usecase;
 
 import com.franchise.franchise_api.domain.model.Branch;
-import com.franchise.franchise_api.domain.model.Franchise;
+import com.franchise.franchise_api.domain.repository.BranchRepository;
 import com.franchise.franchise_api.domain.repository.FranchiseRepository;
 import com.franchise.franchise_api.infrastructure.controller.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -11,8 +11,9 @@ import reactor.core.publisher.Mono;
 public class CreateBranchUseCase {
 
     private final FranchiseRepository franchiseRepository;
+    private final BranchRepository branchRepository;
 
-    public Mono<Franchise> execute(
+    public Mono<Branch> execute(
             Long franchiseId,
             String name) {
 
@@ -21,16 +22,20 @@ public class CreateBranchUseCase {
                 .switchIfEmpty(
                         Mono.error(
                                 new ResourceNotFoundException(
-                                        "Franchise not found")))
+                                        "Franchise not found"
+                                )
+                        )
+                )
 
                 .flatMap(franchise -> {
 
                     Branch branch = new Branch();
                     branch.setName(name);
 
-                    franchise.addBranch(branch);
-
-                    return franchiseRepository.save(franchise);
+                    return branchRepository.save(
+                            franchiseId,
+                            branch
+                    );
                 });
     }
 }

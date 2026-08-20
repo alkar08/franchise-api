@@ -1,6 +1,7 @@
 package com.franchise.franchise_api.infrastructure.config;
 
 import com.franchise.franchise_api.application.usecase.*;
+import com.franchise.franchise_api.domain.repository.BranchRepository;
 import com.franchise.franchise_api.domain.repository.FranchiseRepository;
 import com.franchise.franchise_api.domain.repository.ProductRepository;
 import org.springframework.context.annotation.Bean;
@@ -16,9 +17,10 @@ public class BeanConfiguration {
     }
     @Bean
     public CreateBranchUseCase createBranchUseCase(
-            FranchiseRepository franchiseRepository) {
+            FranchiseRepository franchiseRepository,
+            BranchRepository branchRepository) {
 
-        return new CreateBranchUseCase(franchiseRepository);
+        return new CreateBranchUseCase(franchiseRepository, branchRepository);
     }
     @Bean
     public CreateProductUseCase createProductUseCase(
