@@ -4,6 +4,7 @@ import com.franchise.franchise_api.domain.repository.BranchRepository;
 import com.franchise.franchise_api.infrastructure.persistence.entity.BranchEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 @Repository
@@ -31,6 +32,13 @@ public class BranchRepositoryAdapter implements BranchRepository {
 
         return branchR2dbcRepository
                 .findByIdAndFranchiseId(branchId, franchiseId)
+                .map(this::toDomain);
+    }
+    @Override
+    public Flux<Branch> findByFranchiseId(Long franchiseId) {
+
+        return branchR2dbcRepository
+                .findByFranchiseId(franchiseId)
                 .map(this::toDomain);
     }
 

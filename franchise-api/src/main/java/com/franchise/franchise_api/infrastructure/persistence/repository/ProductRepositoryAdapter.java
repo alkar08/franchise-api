@@ -6,6 +6,7 @@ import com.franchise.franchise_api.infrastructure.controller.exception.ResourceN
 import com.franchise.franchise_api.infrastructure.persistence.entity.ProductEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 @Repository
@@ -59,6 +60,13 @@ public class ProductRepositoryAdapter implements ProductRepository {
 
         return productR2dbcRepository
                 .findByIdAndBranchId(productId, branchId)
+                .map(this::toDomain);
+    }
+    @Override
+    public Flux<Product> findByBranchId(Long branchId) {
+
+        return productR2dbcRepository
+                .findByBranchId(branchId)
                 .map(this::toDomain);
     }
 
