@@ -8,12 +8,16 @@ El proyecto permite:
 -   Crear franquicias.
 -   Crear sucursales asociadas a una franquicia.
 -   Crear productos asociados a una sucursal.
+-   Actualizar el nombre de una franquicia.
+-   Actualizar el nombre de una sucursal.
+-   Actualizar el nombre de un producto.
 -   Eliminar productos.
 -   Actualizar el stock de un producto.
 -   Consultar el producto con mayor stock de cada sucursal de una
     franquicia.
--   Persistir la información en PostgreSQL.
+-   Persistir la información en PostgreSQL mediante Spring Data R2DBC.
 -   Ejecutar PostgreSQL mediante Docker Compose.
+-   Utilizar programación reactiva con Mono y Flux.
 -   Validar reglas de negocio mediante casos de uso y tests unitarios.
 
 ------------------------------------------------------------------------
@@ -22,8 +26,9 @@ El proyecto permite:
 
 -   Java 21
 -   Spring Boot
--   Spring Data JPA
--   Hibernate
+-   Spring WebFlux
+-   Project Reactor
+-   Spring Data R2DBC
 -   PostgreSQL
 -   Gradle
 -   Docker / Docker Compose
@@ -76,7 +81,8 @@ src
                 ├── controller
                 └── persistence
                     ├── entity
-                    └── repository
+                    ├── repository
+                    └── adapter
 ```
 
 ### Domain
@@ -107,8 +113,8 @@ a los repositorios.
 Contiene los detalles técnicos:
 
 -   Controladores REST.
--   Entidades JPA.
--   Repositorios Spring Data JPA.
+-   Entidades de persistencia.
+-   Repositorios Spring Data R2DBC.
 -   Adaptadores de persistencia.
 
 La persistencia utiliza el patrón **Repository / Adapter**, permitiendo
@@ -116,9 +122,28 @@ desacoplar el dominio de la tecnología de persistencia.
 
 ------------------------------------------------------------------------
 
-## 4. Persistencia
+## 4. Programación reactiva
 
-La aplicación utiliza **PostgreSQL** como base de datos.
+La aplicación utiliza **Spring WebFlux** y **Project Reactor** para
+implementar los flujos de procesamiento de manera reactiva.
+
+Se utilizan:
+
+-   `Mono` para operaciones que retornan cero o un elemento.
+-   `Flux` para operaciones que retornan múltiples elementos.
+
+Los casos de uso utilizan operadores de Reactor como `flatMap`,
+`flatMapMany`, `filter`, `reduce`, `switchIfEmpty` y `then`.
+
+Esto permite construir los flujos de negocio de forma reactiva y evitar
+bloqueos durante el procesamiento de las operaciones.
+
+------------------------------------------------------------------------
+
+## 5. Persistencia
+
+La aplicación utiliza **PostgreSQL** como base de datos y **Spring Data
+R2DBC** para realizar el acceso reactivo a los datos.
 
 PostgreSQL se ejecuta mediante Docker Compose.
 
@@ -126,24 +151,36 @@ Configuración local utilizada por la aplicación:
 
 ``` yaml
 spring:
-  datasource:
-    url: jdbc:postgresql://localhost:5432/franchise
+  r2dbc:
+    url: r2dbc:postgresql://localhost:5432/franchise
     username: postgres
     password: postgres
 ```
 
-El proyecto utiliza Hibernate/JPA para la persistencia de:
+La persistencia utiliza adaptadores de repositorio que implementan las
+interfaces definidas en el dominio.
 
--   Franquicias.
--   Sucursales.
--   Productos.
+El flujo general es:
 
-Las relaciones entre franquicia, sucursal y producto están representadas
-mediante entidades JPA.
+``` text
+Use Case
+    |
+    v
+Repository Interface
+    |
+    v
+Repository Adapter
+    |
+    v
+R2DBC Repository
+    |
+    v
+PostgreSQL
+```
 
 ------------------------------------------------------------------------
 
-## 5. Ejecutar PostgreSQL con Docker Compose
+## 6. Ejecutar PostgreSQL con Docker Compose
 
 Desde la raíz del proyecto:
 
@@ -173,7 +210,7 @@ volumes:
 
 ------------------------------------------------------------------------
 
-## 6. Ejecutar la aplicación
+## 7. Ejecutar la aplicación
 
 Con PostgreSQL ejecutándose, iniciar la aplicación con Gradle:
 
@@ -197,7 +234,7 @@ http://localhost:8080
 
 ------------------------------------------------------------------------
 
-## 7. Ejecutar los tests
+## 8. Ejecutar los tests
 
 Para ejecutar todos los tests:
 
@@ -224,7 +261,7 @@ principales reglas de negocio.
 
 ------------------------------------------------------------------------
 
-## 8. Endpoints principales
+## 9. Endpoints principales
 
 La API utiliza como recurso principal:
 
@@ -248,6 +285,28 @@ Ejemplo:
 
 ------------------------------------------------------------------------
 
+### Actualizar nombre de una franquicia
+
+``` http
+PATCH /api/franchises/{franchiseId}
+```
+
+Ejemplo:
+
+``` http
+PATCH /api/franchises/1
+```
+
+Body:
+
+``` json
+{
+  "name": "Franquicia Actualizada"
+}
+```
+
+------------------------------------------------------------------------
+
 ### Crear una sucursal
 
 ``` http
@@ -259,6 +318,28 @@ Ejemplo:
 ``` json
 {
   "name": "Sucursal Centro"
+}
+```
+
+------------------------------------------------------------------------
+
+### Actualizar nombre de una sucursal
+
+``` http
+PATCH /api/franchises/{franchiseId}/branches/{branchId}
+```
+
+Ejemplo:
+
+``` http
+PATCH /api/franchises/1/branches/2
+```
+
+Body:
+
+``` json
+{
+  "name": "Sucursal Centro Actualizada"
 }
 ```
 
@@ -286,6 +367,28 @@ Respuesta esperada:
   "id": 1,
   "name": "Producto A",
   "stock": 10
+}
+```
+
+------------------------------------------------------------------------
+
+### Actualizar nombre de un producto
+
+``` http
+PATCH /api/franchises/{franchiseId}/branches/{branchId}/products/{productId}
+```
+
+Ejemplo:
+
+``` http
+PATCH /api/franchises/1/branches/2/products/3
+```
+
+Body:
+
+``` json
+{
+  "name": "Producto Actualizado"
 }
 ```
 
@@ -364,7 +467,7 @@ perteneciente a la franquicia consultada.
 
 ------------------------------------------------------------------------
 
-## 9. Validaciones y manejo de errores
+## 10. Validaciones y manejo de errores
 
 Las reglas de negocio se validan dentro de los casos de uso.
 
@@ -385,7 +488,7 @@ de persistencia.
 
 ------------------------------------------------------------------------
 
-## 10. Modelo de dominio
+## 11. Modelo de dominio
 
 La estructura conceptual del dominio es:
 
@@ -413,7 +516,7 @@ Un producto contiene:
 
 ------------------------------------------------------------------------
 
-## 11. Reglas principales del negocio
+## 12. Reglas principales del negocio
 
 El proyecto aplica las siguientes reglas:
 
@@ -429,7 +532,7 @@ El proyecto aplica las siguientes reglas:
 
 ------------------------------------------------------------------------
 
-## 12. Flujo de una operación
+## 13. Flujo de una operación
 
 Ejemplo: actualización del stock.
 
@@ -462,7 +565,7 @@ los detalles de infraestructura.
 
 ------------------------------------------------------------------------
 
-## 13. Estructura del proyecto
+## 14. Estructura del proyecto
 
 ``` text
 franchise-api
@@ -496,16 +599,18 @@ franchise-api
 
 ------------------------------------------------------------------------
 
-## 14. Consideraciones
+## 15. Consideraciones
 
 -   PostgreSQL se ejecuta mediante Docker Compose.
 -   La información de PostgreSQL puede persistir mediante el volumen
     configurado en `docker-compose.yml`.
--   Las relaciones entre franquicia, sucursal y producto están
-    representadas mediante entidades JPA.
+-   La persistencia utiliza Spring Data R2DBC.
+-   Los adaptadores conectan las interfaces de dominio con R2DBC.
 -   Los casos de uso encapsulan las reglas de negocio.
 -   El dominio utiliza interfaces de repositorio para desacoplar la
     persistencia.
+-   La aplicación utiliza Spring WebFlux y Project Reactor.
+-   La persistencia utiliza Spring Data R2DBC.
 -   La validación del stock evita valores negativos y nulos.
 -   El cálculo de mayor stock se realiza individualmente para cada
     sucursal.
@@ -514,7 +619,7 @@ franchise-api
 
 ------------------------------------------------------------------------
 
-## 15. Autor
+## 16. Autor
 
 Proyecto desarrollado como solución al reto técnico de API para gestión
 de franquicias, sucursales y productos.
