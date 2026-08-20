@@ -15,6 +15,14 @@ public class UpdateFranchiseNameUseCase {
             Long franchiseId,
             String name) {
 
+        if (name == null || name.isBlank()) {
+            return Mono.error(
+                    new IllegalArgumentException(
+                            "Name cannot be null or blank"
+                    )
+            );
+        }
+
         return franchiseRepository.findById(franchiseId)
 
                 .switchIfEmpty(
