@@ -3,6 +3,7 @@ package com.franchise.franchise_api.application.usecase;
 import com.franchise.franchise_api.domain.model.Branch;
 import com.franchise.franchise_api.domain.model.Franchise;
 import com.franchise.franchise_api.domain.model.Product;
+import com.franchise.franchise_api.domain.repository.BranchRepository;
 import com.franchise.franchise_api.domain.repository.FranchiseRepository;
 import com.franchise.franchise_api.domain.repository.ProductRepository;
 import com.franchise.franchise_api.infrastructure.controller.exception.ResourceNotFoundException;
@@ -14,7 +15,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -28,6 +28,9 @@ class UpdateProductStockUseCaseTest {
     @Mock
     private ProductRepository productRepository;
 
+    @Mock
+    private BranchRepository branchRepository;
+
     @InjectMocks
     private UpdateProductStockUseCase updateProductStockUseCase;
 
@@ -35,52 +38,86 @@ class UpdateProductStockUseCaseTest {
     void shouldUpdateProductStockSuccessfully() {
 
         // Arrange
+        Long franchiseId = 1L;
+        Long branchId = 1L;
+        Long productId = 1L;
+        Integer stock = 25;
+
+        Franchise franchise = new Franchise();
+        franchise.setId(franchiseId);
+        franchise.setName("Franquicia Test");
+
+        Branch branch = new Branch();
+        branch.setId(branchId);
+        branch.setName("Sucursal Centro");
+
         Product product = new Product();
-        product.setId(1L);
+        product.setId(productId);
         product.setName("Producto A");
         product.setStock(10);
 
-        Branch branch = new Branch();
-        branch.setId(1L);
-        branch.setName("Sucursal Centro");
-        branch.setProducts(List.of(product));
-
-        Franchise franchise = new Franchise();
-        franchise.setId(1L);
-        franchise.setName("Franquicia Test");
-        franchise.setBranches(List.of(branch));
-
         Product updatedProduct = new Product();
-        updatedProduct.setId(1L);
+        updatedProduct.setId(productId);
         updatedProduct.setName("Producto A");
-        updatedProduct.setStock(25);
+        updatedProduct.setStock(stock);
 
-        when(franchiseRepository.findById(1L))
+        when(franchiseRepository.findById(franchiseId))
                 .thenReturn(Mono.just(franchise));
 
-        when(productRepository.updateStock(1L, 25))
-                .thenReturn(Mono.just(updatedProduct));
+        when(branchRepository.findByIdAndFranchiseId(
+                branchId,
+                franchiseId
+        )).thenReturn(Mono.just(branch));
+
+        when(productRepository.findByIdAndBranchId(
+                productId,
+                branchId
+        )).thenReturn(Mono.just(product));
+
+        when(productRepository.updateStock(
+                productId,
+                stock
+        )).thenReturn(Mono.just(updatedProduct));
 
         // Act
         Mono<Product> result = updateProductStockUseCase.execute(
-                1L,
-                1L,
-                1L,
-                25
+                franchiseId,
+                branchId,
+                productId,
+                stock
         );
 
         // Assert
         StepVerifier.create(result)
                 .assertNext(productResult -> {
                     assertNotNull(productResult);
-                    assertEquals(1L, productResult.getId());
+                    assertEquals(productId, productResult.getId());
                     assertEquals("Producto A", productResult.getName());
                     assertEquals(25, productResult.getStock());
                 })
                 .verifyComplete();
 
-        verify(franchiseRepository).findById(1L);
-        verify(productRepository).updateStock(1L, 25);
+        // Verify
+        verify(franchiseRepository)
+                .findById(franchiseId);
+
+        verify(branchRepository)
+                .findByIdAndFranchiseId(
+                        branchId,
+                        franchiseId
+                );
+
+        verify(productRepository)
+                .findByIdAndBranchId(
+                        productId,
+                        branchId
+                );
+
+        verify(productRepository)
+                .updateStock(
+                        productId,
+                        stock
+                );
     }
 
 
@@ -105,8 +142,11 @@ class UpdateProductStockUseCaseTest {
                 )
                 .verify();
 
-        verifyNoInteractions(franchiseRepository);
-        verifyNoInteractions(productRepository);
+        verifyNoInteractions(
+                franchiseRepository,
+                branchRepository,
+                productRepository
+        );
     }
 
 
@@ -131,8 +171,11 @@ class UpdateProductStockUseCaseTest {
                 )
                 .verify();
 
-        verifyNoInteractions(franchiseRepository);
-        verifyNoInteractions(productRepository);
+        verifyNoInteractions(
+                franchiseRepository,
+                branchRepository,
+                productRepository
+        );
     }
 
 
@@ -161,7 +204,13 @@ class UpdateProductStockUseCaseTest {
                 )
                 .verify();
 
-        verify(franchiseRepository).findById(1L);
+        verify(franchiseRepository)
+                .findById(1L);
+
+        verifyNoInteractions(branchRepository);
+
+        verify(productRepository, never())
+                .findByIdAndBranchId(anyLong(), anyLong());
 
         verify(productRepository, never())
                 .updateStock(anyLong(), anyInt());
@@ -172,17 +221,17 @@ class UpdateProductStockUseCaseTest {
     void shouldThrowExceptionWhenBranchDoesNotBelongToFranchise() {
 
         // Arrange
-        Branch branch = new Branch();
-        branch.setId(2L);
-        branch.setName("Sucursal Norte");
-
         Franchise franchise = new Franchise();
         franchise.setId(1L);
         franchise.setName("Franquicia Test");
-        franchise.setBranches(List.of(branch));
 
         when(franchiseRepository.findById(1L))
                 .thenReturn(Mono.just(franchise));
+
+        when(branchRepository.findByIdAndFranchiseId(
+                1L,
+                1L
+        )).thenReturn(Mono.empty());
 
         // Act
         Mono<Product> result = updateProductStockUseCase.execute(
@@ -202,7 +251,14 @@ class UpdateProductStockUseCaseTest {
                 )
                 .verify();
 
-        verify(franchiseRepository).findById(1L);
+        verify(franchiseRepository)
+                .findById(1L);
+
+        verify(branchRepository)
+                .findByIdAndFranchiseId(1L, 1L);
+
+        verify(productRepository, never())
+                .findByIdAndBranchId(anyLong(), anyLong());
 
         verify(productRepository, never())
                 .updateStock(anyLong(), anyInt());
@@ -213,23 +269,26 @@ class UpdateProductStockUseCaseTest {
     void shouldThrowExceptionWhenProductDoesNotBelongToBranch() {
 
         // Arrange
-        Product product = new Product();
-        product.setId(2L);
-        product.setName("Producto B");
-        product.setStock(10);
+        Franchise franchise = new Franchise();
+        franchise.setId(1L);
+        franchise.setName("Franquicia Test");
 
         Branch branch = new Branch();
         branch.setId(1L);
         branch.setName("Sucursal Centro");
-        branch.setProducts(List.of(product));
-
-        Franchise franchise = new Franchise();
-        franchise.setId(1L);
-        franchise.setName("Franquicia Test");
-        franchise.setBranches(List.of(branch));
 
         when(franchiseRepository.findById(1L))
                 .thenReturn(Mono.just(franchise));
+
+        when(branchRepository.findByIdAndFranchiseId(
+                1L,
+                1L
+        )).thenReturn(Mono.just(branch));
+
+        when(productRepository.findByIdAndBranchId(
+                1L,
+                1L
+        )).thenReturn(Mono.empty());
 
         // Act
         Mono<Product> result = updateProductStockUseCase.execute(
@@ -249,7 +308,14 @@ class UpdateProductStockUseCaseTest {
                 )
                 .verify();
 
-        verify(franchiseRepository).findById(1L);
+        verify(franchiseRepository)
+                .findById(1L);
+
+        verify(branchRepository)
+                .findByIdAndFranchiseId(1L, 1L);
+
+        verify(productRepository)
+                .findByIdAndBranchId(1L, 1L);
 
         verify(productRepository, never())
                 .updateStock(anyLong(), anyInt());
@@ -260,37 +326,51 @@ class UpdateProductStockUseCaseTest {
     void shouldAllowStockZero() {
 
         // Arrange
+        Long franchiseId = 1L;
+        Long branchId = 1L;
+        Long productId = 1L;
+
+        Franchise franchise = new Franchise();
+        franchise.setId(franchiseId);
+        franchise.setName("Franquicia Test");
+
+        Branch branch = new Branch();
+        branch.setId(branchId);
+        branch.setName("Sucursal Centro");
+
         Product product = new Product();
-        product.setId(1L);
+        product.setId(productId);
         product.setName("Producto A");
         product.setStock(10);
 
-        Branch branch = new Branch();
-        branch.setId(1L);
-        branch.setName("Sucursal Centro");
-        branch.setProducts(List.of(product));
-
-        Franchise franchise = new Franchise();
-        franchise.setId(1L);
-        franchise.setName("Franquicia Test");
-        franchise.setBranches(List.of(branch));
-
         Product updatedProduct = new Product();
-        updatedProduct.setId(1L);
+        updatedProduct.setId(productId);
         updatedProduct.setName("Producto A");
         updatedProduct.setStock(0);
 
-        when(franchiseRepository.findById(1L))
+        when(franchiseRepository.findById(franchiseId))
                 .thenReturn(Mono.just(franchise));
 
-        when(productRepository.updateStock(1L, 0))
-                .thenReturn(Mono.just(updatedProduct));
+        when(branchRepository.findByIdAndFranchiseId(
+                branchId,
+                franchiseId
+        )).thenReturn(Mono.just(branch));
+
+        when(productRepository.findByIdAndBranchId(
+                productId,
+                branchId
+        )).thenReturn(Mono.just(product));
+
+        when(productRepository.updateStock(
+                productId,
+                0
+        )).thenReturn(Mono.just(updatedProduct));
 
         // Act
         Mono<Product> result = updateProductStockUseCase.execute(
-                1L,
-                1L,
-                1L,
+                franchiseId,
+                branchId,
+                productId,
                 0
         );
 
@@ -298,12 +378,31 @@ class UpdateProductStockUseCaseTest {
         StepVerifier.create(result)
                 .assertNext(productResult -> {
                     assertNotNull(productResult);
-                    assertEquals(1L, productResult.getId());
+                    assertEquals(productId, productResult.getId());
+                    assertEquals("Producto A", productResult.getName());
                     assertEquals(0, productResult.getStock());
                 })
                 .verifyComplete();
 
-        verify(franchiseRepository).findById(1L);
-        verify(productRepository).updateStock(1L, 0);
+        verify(franchiseRepository)
+                .findById(franchiseId);
+
+        verify(branchRepository)
+                .findByIdAndFranchiseId(
+                        branchId,
+                        franchiseId
+                );
+
+        verify(productRepository)
+                .findByIdAndBranchId(
+                        productId,
+                        branchId
+                );
+
+        verify(productRepository)
+                .updateStock(
+                        productId,
+                        0
+                );
     }
 }

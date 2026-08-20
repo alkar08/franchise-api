@@ -1,5 +1,4 @@
 package com.franchise.franchise_api.infrastructure.persistence.repository;
-
 import com.franchise.franchise_api.domain.model.Branch;
 import com.franchise.franchise_api.domain.repository.BranchRepository;
 import com.franchise.franchise_api.infrastructure.persistence.entity.BranchEntity;
@@ -12,7 +11,6 @@ import reactor.core.publisher.Mono;
 public class BranchRepositoryAdapter implements BranchRepository {
 
     private final BranchR2dbcRepository branchR2dbcRepository;
-
     @Override
     public Mono<Branch> save(Long franchiseId, Branch branch) {
 
@@ -26,7 +24,6 @@ public class BranchRepositoryAdapter implements BranchRepository {
                 .save(entity)
                 .map(this::toDomain);
     }
-
     @Override
     public Mono<Branch> findByIdAndFranchiseId(
             Long branchId,
@@ -38,13 +35,9 @@ public class BranchRepositoryAdapter implements BranchRepository {
     }
 
     private Branch toDomain(BranchEntity entity) {
-
         Branch branch = new Branch();
-
         branch.setId(entity.getId());
         branch.setName(entity.getName());
-       // branch.setFranchiseId(entity.getFranchiseId());
-
         return branch;
     }
 }

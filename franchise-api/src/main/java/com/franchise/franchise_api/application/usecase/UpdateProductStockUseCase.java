@@ -3,6 +3,7 @@ package com.franchise.franchise_api.application.usecase;
 import com.franchise.franchise_api.domain.model.Branch;
 import com.franchise.franchise_api.domain.model.Franchise;
 import com.franchise.franchise_api.domain.model.Product;
+import com.franchise.franchise_api.domain.repository.BranchRepository;
 import com.franchise.franchise_api.domain.repository.FranchiseRepository;
 import com.franchise.franchise_api.domain.repository.ProductRepository;
 import com.franchise.franchise_api.infrastructure.controller.exception.ResourceNotFoundException;
@@ -14,6 +15,7 @@ public class UpdateProductStockUseCase {
 
     private final FranchiseRepository franchiseRepository;
     private final ProductRepository productRepository;
+    private final BranchRepository branchRepository;
 
     public Mono<Product> execute(
             Long franchiseId,
@@ -39,47 +41,40 @@ public class UpdateProductStockUseCase {
                         )
                 )
 
-                .map(franchise ->
-                        findBranch(franchise, branchId)
+                .flatMap(franchise ->
+                        branchRepository.findByIdAndFranchiseId(
+                                branchId,
+                                franchiseId
+                        )
                 )
 
-                .flatMap(branch -> {
+                .switchIfEmpty(
+                        Mono.error(
+                                new ResourceNotFoundException(
+                                        "Branch not found in franchise"
+                                )
+                        )
+                )
 
-                    boolean productBelongsToBranch =
-                            branch.getProducts()
-                                    .stream()
-                                    .anyMatch(product ->
-                                            product.getId().equals(productId)
-                                    );
+                .flatMap(branch ->
+                        productRepository.findByIdAndBranchId(
+                                productId,
+                                branchId
+                        )
+                )
 
-                    if (!productBelongsToBranch) {
-                        return Mono.error(
+                .switchIfEmpty(
+                        Mono.error(
                                 new ResourceNotFoundException(
                                         "Product not found in branch"
                                 )
-                        );
-                    }
-
-                    return productRepository.updateStock(
-                            productId,
-                            stock
-                    );
-                });
-    }
-
-    private Branch findBranch(
-            Franchise franchise,
-            Long branchId) {
-
-        return franchise.getBranches()
-                .stream()
-                .filter(branch ->
-                        branch.getId().equals(branchId)
+                        )
                 )
-                .findFirst()
-                .orElseThrow(
-                        () -> new ResourceNotFoundException(
-                                "Branch not found in franchise"
+
+                .flatMap(product ->
+                        productRepository.updateStock(
+                                productId,
+                                stock
                         )
                 );
     }
