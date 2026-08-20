@@ -2,10 +2,13 @@ package com.franchise.franchise_api.infrastructure.controller;
 
 import com.franchise.franchise_api.application.usecase.CreateProductUseCase;
 import com.franchise.franchise_api.application.usecase.DeleteProductUseCase;
+import com.franchise.franchise_api.application.usecase.UpdateProductNameUseCase;
 import com.franchise.franchise_api.application.usecase.UpdateProductStockUseCase;
 import com.franchise.franchise_api.domain.model.Franchise;
 import com.franchise.franchise_api.domain.model.Product;
+import com.franchise.franchise_api.domain.repository.ProductRepository;
 import com.franchise.franchise_api.infrastructure.controller.dto.CreateProductRequest;
+import com.franchise.franchise_api.infrastructure.controller.dto.UpdateNameRequest;
 import com.franchise.franchise_api.infrastructure.controller.dto.UpdateProductStockRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -21,6 +24,7 @@ public class ProductController {
     private final CreateProductUseCase createProductUseCase;
     private final DeleteProductUseCase deleteProductUseCase;
     private final UpdateProductStockUseCase updateProductStockUseCase;
+    private final UpdateProductNameUseCase updateProductNameUseCase;
 
     @PostMapping("/{franchiseId}/branches/{branchId}/products")
     @ResponseStatus(HttpStatus.CREATED)
@@ -63,6 +67,23 @@ public class ProductController {
                 branchId,
                 productId,
                 request.stock()
+        );
+    }
+
+    @PatchMapping(
+            "/{franchiseId}/branches/{branchId}/products/{productId}"
+    )
+    public Mono<Product> updateProductName(
+            @PathVariable Long franchiseId,
+            @PathVariable Long branchId,
+            @PathVariable Long productId,
+            @RequestBody UpdateNameRequest request) {
+
+        return updateProductNameUseCase.execute(
+                franchiseId,
+                branchId,
+                productId,
+                request.name()
         );
     }
 }
