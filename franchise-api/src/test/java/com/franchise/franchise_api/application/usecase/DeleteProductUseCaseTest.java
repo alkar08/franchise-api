@@ -5,15 +5,16 @@ import com.franchise.franchise_api.domain.model.Franchise;
 import com.franchise.franchise_api.domain.model.Product;
 import com.franchise.franchise_api.domain.repository.FranchiseRepository;
 import com.franchise.franchise_api.infrastructure.controller.exception.ResourceNotFoundException;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -24,13 +25,8 @@ class DeleteProductUseCaseTest {
     @Mock
     private FranchiseRepository franchiseRepository;
 
+    @InjectMocks
     private DeleteProductUseCase deleteProductUseCase;
-
-    @BeforeEach
-    void setUp() {
-        deleteProductUseCase =
-                new DeleteProductUseCase(franchiseRepository);
-    }
 
     @Test
     void shouldDeleteProductFromBranch() {
@@ -62,26 +58,41 @@ class DeleteProductUseCaseTest {
         );
 
         when(franchiseRepository.findById(franchiseId))
-                .thenReturn(Optional.of(franchise));
+                .thenReturn(Mono.just(franchise));
 
         when(franchiseRepository.save(franchise))
-                .thenReturn(franchise);
+                .thenReturn(Mono.just(franchise));
 
         // Act
-        Franchise result = deleteProductUseCase.execute(
-                franchiseId,
-                branchId,
-                productId
-        );
+        Mono<Franchise> result =
+                deleteProductUseCase.execute(
+                        franchiseId,
+                        branchId,
+                        productId
+                );
 
         // Assert
-        assertNotNull(result);
+        StepVerifier.create(result)
+                .assertNext(savedFranchise -> {
 
-        assertEquals(1, result.getBranches().size());
+                    assertEquals(
+                            franchiseId,
+                            savedFranchise.getId()
+                    );
 
-        Branch resultBranch = result.getBranches().get(0);
+                    assertEquals(
+                            1,
+                            savedFranchise.getBranches().size()
+                    );
 
-        assertTrue(resultBranch.getProducts().isEmpty());
+                    Branch resultBranch =
+                            savedFranchise.getBranches().get(0);
+
+                    assertTrue(
+                            resultBranch.getProducts().isEmpty()
+                    );
+                })
+                .verifyComplete();
 
         verify(franchiseRepository)
                 .findById(franchiseId);
@@ -93,27 +104,30 @@ class DeleteProductUseCaseTest {
     @Test
     void shouldThrowExceptionWhenFranchiseDoesNotExist() {
 
+        // Arrange
         Long franchiseId = 99L;
         Long branchId = 1L;
         Long productId = 1L;
 
         when(franchiseRepository.findById(franchiseId))
-                .thenReturn(Optional.empty());
+                .thenReturn(Mono.empty());
 
-        ResourceNotFoundException exception =
-                assertThrows(
-                        ResourceNotFoundException.class,
-                        () -> deleteProductUseCase.execute(
-                                franchiseId,
-                                branchId,
-                                productId
-                        )
+        // Act
+        Mono<Franchise> result =
+                deleteProductUseCase.execute(
+                        franchiseId,
+                        branchId,
+                        productId
                 );
 
-        assertEquals(
-                "Franchise not found",
-                exception.getMessage()
-        );
+        // Assert
+        StepVerifier.create(result)
+                .expectErrorMatches(error ->
+                        error instanceof ResourceNotFoundException
+                                && error.getMessage()
+                                .equals("Franchise not found")
+                )
+                .verify();
 
         verify(franchiseRepository)
                 .findById(franchiseId);
@@ -121,9 +135,11 @@ class DeleteProductUseCaseTest {
         verify(franchiseRepository, never())
                 .save(any(Franchise.class));
     }
+
     @Test
     void shouldThrowExceptionWhenBranchDoesNotExist() {
 
+        // Arrange
         Long franchiseId = 1L;
         Long branchId = 99L;
         Long productId = 1L;
@@ -141,22 +157,27 @@ class DeleteProductUseCaseTest {
         );
 
         when(franchiseRepository.findById(franchiseId))
-                .thenReturn(Optional.of(franchise));
+                .thenReturn(Mono.just(franchise));
 
-        ResourceNotFoundException exception =
-                assertThrows(
-                        ResourceNotFoundException.class,
-                        () -> deleteProductUseCase.execute(
-                                franchiseId,
-                                branchId,
-                                productId
-                        )
+        // Act
+        Mono<Franchise> result =
+                deleteProductUseCase.execute(
+                        franchiseId,
+                        branchId,
+                        productId
                 );
 
-        assertEquals(
-                "Branch not found",
-                exception.getMessage()
-        );
+        // Assert
+        StepVerifier.create(result)
+                .expectErrorMatches(error ->
+                        error instanceof ResourceNotFoundException
+                                && error.getMessage()
+                                .equals("Branch not found")
+                )
+                .verify();
+
+        verify(franchiseRepository)
+                .findById(franchiseId);
 
         verify(franchiseRepository, never())
                 .save(any(Franchise.class));
@@ -178,30 +199,36 @@ class DeleteProductUseCaseTest {
         Branch branch = new Branch();
         branch.setId(branchId);
         branch.setName("Sucursal Centro");
-        branch.setProducts(new ArrayList<>(List.of(product)));
+        branch.setProducts(
+                new ArrayList<>(List.of(product))
+        );
 
         Franchise franchise = new Franchise();
         franchise.setId(franchiseId);
         franchise.setName("Franquicia Test");
-        franchise.setBranches(new ArrayList<>(List.of(branch)));
+        franchise.setBranches(
+                new ArrayList<>(List.of(branch))
+        );
 
         when(franchiseRepository.findById(franchiseId))
-                .thenReturn(Optional.of(franchise));
+                .thenReturn(Mono.just(franchise));
 
-        // Act & Assert
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
-                () -> deleteProductUseCase.execute(
+        // Act
+        Mono<Franchise> result =
+                deleteProductUseCase.execute(
                         franchiseId,
                         branchId,
                         productId
-                )
-        );
+                );
 
-        assertEquals(
-                "Product not found",
-                exception.getMessage()
-        );
+        // Assert
+        StepVerifier.create(result)
+                .expectErrorMatches(error ->
+                        error instanceof IllegalArgumentException
+                                && error.getMessage()
+                                .equals("Product not found")
+                )
+                .verify();
 
         verify(franchiseRepository)
                 .findById(franchiseId);

@@ -8,15 +8,15 @@ import com.franchise.franchise_api.infrastructure.controller.exception.ResourceN
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -25,13 +25,8 @@ class CreateProductUseCaseTest {
     @Mock
     private FranchiseRepository franchiseRepository;
 
+    @InjectMocks
     private CreateProductUseCase createProductUseCase;
-
-    @BeforeEach
-    void setUp() {
-        createProductUseCase =
-                new CreateProductUseCase(franchiseRepository);
-    }
 
     @Test
     void shouldCreateProductInBranch() {
@@ -47,17 +42,18 @@ class CreateProductUseCaseTest {
         Branch branch = new Branch();
         branch.setId(branchId);
         branch.setName("Sucursal Centro");
+        branch.setProducts(new ArrayList<>());
 
-        franchise.setBranches(List.of(branch));
+        franchise.setBranches(new ArrayList<>(List.of(branch)));
 
         when(franchiseRepository.findById(franchiseId))
-                .thenReturn(Optional.of(franchise));
+                .thenReturn(Mono.just(franchise));
 
         when(franchiseRepository.save(franchise))
-                .thenReturn(franchise);
+                .thenReturn(Mono.just(franchise));
 
         // Act
-        Franchise result = createProductUseCase.execute(
+        Mono<Franchise> result = createProductUseCase.execute(
                 franchiseId,
                 branchId,
                 "Producto A",
@@ -65,27 +61,62 @@ class CreateProductUseCaseTest {
         );
 
         // Assert
-        assertNotNull(result);
+        StepVerifier.create(result)
+                .assertNext(savedFranchise -> {
 
-        assertEquals(franchiseId, result.getId());
-        assertEquals("Franquicia Test", result.getName());
+                    assertEquals(
+                            franchiseId,
+                            savedFranchise.getId()
+                    );
 
-        assertEquals(1, result.getBranches().size());
+                    assertEquals(
+                            "Franquicia Test",
+                            savedFranchise.getName()
+                    );
 
-        Branch resultBranch = result.getBranches().get(0);
+                    assertEquals(
+                            1,
+                            savedFranchise.getBranches().size()
+                    );
 
-        assertEquals(branchId, resultBranch.getId());
-        assertEquals("Sucursal Centro", resultBranch.getName());
+                    Branch resultBranch =
+                            savedFranchise.getBranches().get(0);
 
-        assertEquals(1, resultBranch.getProducts().size());
+                    assertEquals(
+                            branchId,
+                            resultBranch.getId()
+                    );
 
-        Product product = resultBranch.getProducts().get(0);
+                    assertEquals(
+                            "Sucursal Centro",
+                            resultBranch.getName()
+                    );
 
-        assertEquals("Producto A", product.getName());
-        assertEquals(10, product.getStock());
+                    assertEquals(
+                            1,
+                            resultBranch.getProducts().size()
+                    );
 
-        verify(franchiseRepository).findById(franchiseId);
-        verify(franchiseRepository).save(franchise);
+                    Product product =
+                            resultBranch.getProducts().get(0);
+
+                    assertEquals(
+                            "Producto A",
+                            product.getName()
+                    );
+
+                    assertEquals(
+                            10,
+                            product.getStock()
+                    );
+                })
+                .verifyComplete();
+
+        verify(franchiseRepository)
+                .findById(franchiseId);
+
+        verify(franchiseRepository)
+                .save(franchise);
     }
 
     @Test
@@ -96,26 +127,28 @@ class CreateProductUseCaseTest {
         Long branchId = 1L;
 
         when(franchiseRepository.findById(franchiseId))
-                .thenReturn(Optional.empty());
+                .thenReturn(Mono.empty());
 
-        // Act & Assert
-        ResourceNotFoundException exception =
-                assertThrows(
-                        ResourceNotFoundException.class,
-                        () -> createProductUseCase.execute(
-                                franchiseId,
-                                branchId,
-                                "Producto A",
-                                10
-                        )
+        // Act
+        Mono<Franchise> result =
+                createProductUseCase.execute(
+                        franchiseId,
+                        branchId,
+                        "Producto A",
+                        10
                 );
 
-        assertEquals(
-                "Franchise not found",
-                exception.getMessage()
-        );
+        // Assert
+        StepVerifier.create(result)
+                .expectErrorMatches(error ->
+                        error instanceof ResourceNotFoundException
+                                && error.getMessage()
+                                .equals("Franchise not found")
+                )
+                .verify();
 
-        verify(franchiseRepository).findById(franchiseId);
+        verify(franchiseRepository)
+                .findById(franchiseId);
 
         verify(franchiseRepository, never())
                 .save(any(Franchise.class));
@@ -135,29 +168,33 @@ class CreateProductUseCaseTest {
         Branch branch = new Branch();
         branch.setId(1L);
         branch.setName("Sucursal Centro");
+        branch.setProducts(new ArrayList<>());
 
-        franchise.setBranches(List.of(branch));
+        franchise.setBranches(new ArrayList<>(List.of(branch)));
 
         when(franchiseRepository.findById(franchiseId))
-                .thenReturn(Optional.of(franchise));
+                .thenReturn(Mono.just(franchise));
 
-        // Act & Assert
-        ResourceNotFoundException exception = assertThrows(
-                ResourceNotFoundException.class,
-                () -> createProductUseCase.execute(
+        // Act
+        Mono<Franchise> result =
+                createProductUseCase.execute(
                         franchiseId,
                         branchId,
                         "Producto A",
                         10
+                );
+
+        // Assert
+        StepVerifier.create(result)
+                .expectErrorMatches(error ->
+                        error instanceof ResourceNotFoundException
+                                && error.getMessage()
+                                .equals("Branch not found")
                 )
-        );
+                .verify();
 
-        assertEquals(
-                "Branch not found",
-                exception.getMessage()
-        );
-
-        verify(franchiseRepository).findById(franchiseId);
+        verify(franchiseRepository)
+                .findById(franchiseId);
 
         verify(franchiseRepository, never())
                 .save(any(Franchise.class));
