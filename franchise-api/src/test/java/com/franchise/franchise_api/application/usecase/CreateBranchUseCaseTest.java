@@ -2,13 +2,14 @@ package com.franchise.franchise_api.application.usecase;
 
 import com.franchise.franchise_api.domain.model.Franchise;
 import com.franchise.franchise_api.domain.repository.FranchiseRepository;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
 
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.verify;
@@ -19,12 +20,8 @@ public class CreateBranchUseCaseTest {
     @Mock
     private FranchiseRepository franchiseRepository;
 
+    @InjectMocks
     private CreateBranchUseCase createBranchUseCase;
-
-    @BeforeEach
-    void setUp() {
-        createBranchUseCase = new CreateBranchUseCase(franchiseRepository);
-    }
 
     @Test
     void shouldCreateAndAddBranchToFranchise() {
@@ -37,16 +34,29 @@ public class CreateBranchUseCaseTest {
         franchise.setName("Franchise Test");
 
         when(franchiseRepository.findById(franchiseId))
-                .thenReturn(Optional.of(franchise));
+                .thenReturn(Mono.just(franchise));
 
         when(franchiseRepository.save(franchise))
-                .thenReturn(franchise);
+                .thenReturn(Mono.just(franchise));
 
-        Franchise result = createBranchUseCase.execute(franchiseId, branchName);
+        Mono<Franchise> result =
+                createBranchUseCase.execute(franchiseId, branchName);
 
-        assertEquals(1, result.getBranches().size());
-        assertEquals(branchName, result.getBranches().get(0).getName());
+        StepVerifier.create(result)
+                .assertNext(savedFranchise -> {
 
+                    assertEquals(1, savedFranchise.getBranches().size());
+
+                    assertEquals(
+                            branchName,
+                            savedFranchise.getBranches()
+                                    .get(0)
+                                    .getName()
+                    );
+                })
+                .verifyComplete();
+
+        verify(franchiseRepository).findById(franchiseId);
         verify(franchiseRepository).save(franchise);
     }
 }
